@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#a71930">
+  <title>سامانه مدیریت و رصد فعالیت داوطلبان | هلال احمر</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">✚</div>
+        <div><strong>هلال احمر</strong><small>مدیریت و رصد داوطلبان</small></div>
+      </div>
+      <nav class="nav" aria-label="منوی اصلی">
+        <button class="nav-item active" data-view="dashboard">▦ <span>نمای کلی</span></button>
+        <button class="nav-item" data-view="volunteers">♙ <span>داوطلبان</span></button>
+        <button class="nav-item" data-view="activities">▤ <span>فعالیت‌ها</span></button>
+        <button class="nav-item" data-view="branches">⌖ <span>شعب</span></button>
+        <button class="nav-item" data-view="reports">▥ <span>گزارش‌ها</span></button>
+      </nav>
+      <div class="sidebar-foot"><span class="status-dot"></span> نسخه آزمایشی · داده‌های ساختگی</div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" aria-label="باز کردن منو">☰</button>
+        <div><div class="eyebrow">سازمان جوانان جمعیت هلال احمر</div><h1 id="pageTitle">نمای کلی</h1></div>
+        <div class="top-actions"><span class="demo-pill">محیط آزمایشی</span><div class="avatar">م</div></div>
+      </header>
+      <section id="viewRoot" class="view-root" aria-live="polite"></section>
+      <footer>این نسخه صرفاً برای ارزیابی اولیه است؛ اطلاعات واقعی اشخاص را وارد نکنید.</footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="volunteerDialog" class="modal">
+    <form id="volunteerForm" method="dialog">
+      <div class="modal-head"><h2>افزودن داوطلب آزمایشی</h2><button type="button" class="icon-btn" data-close="volunteerDialog">×</button></div>
+      <div class="form-grid">
+        <label>نام و نام خانوادگی<input name="name" required maxlength="70" placeholder="مثلاً سارا محمدی"></label>
+        <label>کد نمایشی<input name="code" required maxlength="20" placeholder="VOL-010"></label>
+        <label>شعبه<select name="branch" required><option value="">انتخاب شعبه</option><option>مشهد</option><option>نیشابور</option><option>سبزوار</option><option>تربت حیدریه</option></select></label>
+        <label>وضعیت<select name="status"><option>فعال</option><option>در انتظار</option><option>غیرفعال</option></select></label>
+        <label>حوزه فعالیت<select name="field"><option>آموزش</option><option>امداد و نجات</option><option>فرهنگی و اجتماعی</option><option>سلامت</option><option>پشتیبانی</option></select></label>
+        <label>تلفن آزمایشی<input name="phone" inputmode="tel" maxlength="20" placeholder="اختیاری"></label>
+      </div>
+      <div class="modal-actions"><button type="button" class="btn ghost" data-close="volunteerDialog">انصراف</button><button class="btn primary" type="submit">ذخیره در همین مرورگر</button></div>
+    </form>
+  </dialog>
+  <dialog id="activityDialog" class="modal">
+    <form id="activityForm" method="dialog">
+      <div class="modal-head"><h2>ثبت فعالیت آزمایشی</h2><button type="button" class="icon-btn" data-close="activityDialog">×</button></div>
+      <div class="form-grid">
+        <label>عنوان فعالیت<input name="title" required maxlength="90" placeholder="مثلاً کارگاه کمک‌های اولیه"></label>
+        <label>شعبه<select name="branch"><option>مشهد</option><option>نیشابور</option><option>سبزوار</option><option>تربت حیدریه</option></select></label>
+        <label>تاریخ<input name="date" type="date" required></label>
+        <label>تعداد داوطلبان<input name="people" type="number" min="1" max="5000" value="8" required></label>
+        <label>ساعت خدمت<input name="hours" type="number" min="0" max="10000" value="2" required></label>
+        <label>حوزه<select name="field"><option>آموزش</option><option>امداد و نجات</option><option>فرهنگی و اجتماعی</option><option>سلامت</option><option>پشتیبانی</option></select></label>
+      </div>
+      <div class="modal-actions"><button type="button" class="btn ghost" data-close="activityDialog">انصراف</button><button class="btn primary" type="submit">ثبت فعالیت</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
