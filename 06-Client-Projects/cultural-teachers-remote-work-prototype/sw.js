@@ -1,4 +1,4 @@
-const CACHE_NAME = "farhangian-remote-demo-v1";
+const CACHE_NAME = "farhangian-remote-demo-v2";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -16,14 +16,18 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) return;
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  // Never cache authenticated API responses, health checks, or private user data.
+  if (url.pathname.startsWith("/api/") || url.pathname === "/health") return;
   event.respondWith(
-    fetch(event.request).then((response) => {
-      if (response && response.ok) {
+    fetch(request).then((response) => {
+      if (response && response.ok && APP_SHELL.some((item) => new URL(item, self.location.href).pathname === url.pathname)) {
         const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
       }
       return response;
-    }).catch(() => caches.match(event.request).then((cached) => cached || caches.match("./index.html")))
+    }).catch(() => caches.match(request).then((cached) => cached || caches.match("./index.html")))
   );
 });
