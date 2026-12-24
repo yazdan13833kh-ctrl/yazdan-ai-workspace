@@ -1,0 +1,192 @@
+import express from "express";
+import helmet from "helmet";
+import session from "express-session";
+import MySQLStoreFactory from "express-mysql-session";
+import mysql from "mysql2/promise";
+import argon2 from "argon2";
+import { rateLimit } from "express-rate-limit";
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const app = express();
+const port = Number(process.env.PORT || 3000);
+const required = ["MYSQLHOST","MYSQLUSER","MYSQLPASSWORD","MYSQLDATABASE"];
+for (const key of required) if (!process.env[key]) throw new Error(`Missing required environment variable: ${key}`);
+
+const db = mysql.createPool({
+  host: process.env.MYSQLHOST, port: Number(process.env.MYSQLPORT || 3306),
+  user: process.env.MYSQLUSER, password: process.env.MYSQLPASSWORD,
+  database: process.env.MYSQLDATABASE, waitForConnections: true,
+  connectionLimit: 10, queueLimit: 0, charset: "utf8mb4"
+});
+const MySQLStore = MySQLStoreFactory(session);
+const sessionStore = new MySQLStore({
+  host: process.env.MYSQLHOST, port: Number(process.env.MYSQLPORT || 3306),
+  user: process.env.MYSQLUSER, password: process.env.MYSQLPASSWORD,
+  database: process.env.MYSQLDATABASE, clearExpired: true,
+  checkExpirationInterval: 15 * 60 * 1000, expiration: 8 * 60 * 60 * 1000
+});
+const cookieSecure = process.env.NODE_ENV === "production";
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
+app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+app.use(express.json({ limit: "256kb" }));
+app.use(session({
+  name: "farhangian.sid", secret: process.env.SESSION_SECRET || crypto.randomBytes(48).toString("hex"),
+  store: sessionStore, resave: false, saveUninitialized: false,
+  cookie: { httpOnly: true, secure: cookieSecure, sameSite: "strict", maxAge: 8 * 60 * 60 * 1000 }
+}));
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: true, legacyHeaders: false });
+const csrfSecret = process.env.CSRF_SECRET || crypto.randomBytes(32).toString("hex");
+function csrfToken(sid) { return crypto.createHmac("sha256", csrfSecret).update(sid).digest("hex"); }
+function requireCsrf(req,res,next) {
+  const supplied = req.get("x-csrf-token") || "";
+  const expected = csrfToken(req.sessionID);
+  const a = Buffer.from(supplied), b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a,b)) return res.status(403).json({error:"درخواست نامعتبر است؛ صفحه را تازه‌سازی کنید."});
+  next();
+}
+function auth(req,res,next) { if (!req.session.user) return res.status(401).json({error:"ابتدا وارد سامانه شوید."}); next(); }
+function president(req,res,next) { if (req.session.user?.role !== "president") return res.status(403).json({error:"این عملیات فقط برای رئیس دانشگاه مجاز است."}); next(); }
+function safeUser(u) { return {id:u.id,username:u.username,role:u.role,firstName:u.first_name,lastName:u.last_name,unitId:u.unit_id,jobTitle:u.job_title,mustChangePassword:!!u.must_change_password}; }
+async function audit(actor,action,type,id,details={}) {
+  await db.execute("INSERT INTO audit_logs (actor_id,action,entity_type,entity_id,details) VALUES (?,?,?,?,?)",[actor||null,action,type,id||null,JSON.stringify(details)]);
+}
+async function migrate() {
+  const schema = await fs.readFile(path.join(__dirname,"database","schema.mysql.sql"),"utf8");
+  const conn = await db.getConnection();
+  try {
+    for (const statement of schema.split(";").map(x=>x.trim()).filter(x=>x && !x.startsWith("--"))) {
+      const sql = statement.split("\n").filter(line=>!line.trim().startsWith("--")).join("\n").trim();
+      if (sql) await conn.query(sql);
+    }
+    const [rows] = await conn.execute("SELECT id FROM users WHERE username = ? LIMIT 1",["0000"]);
+    if (!rows.length) {
+      const passwordHash = await argon2.hash(process.env.ADMIN_INITIAL_PASSWORD || "0000",{type:argon2.argon2id});
+      await conn.execute("INSERT INTO users (username,password_hash,role,first_name,last_name,account_status,must_change_password) VALUES (?,?,?,?,?,'active',1)",["0000",passwordHash,"president","مدیر","آزمایشی"]);
+    }
+    const [employees] = await conn.execute("SELECT COUNT(*) AS n FROM users WHERE role='employee'");
+    if (Number(employees[0].n) === 0) {
+      const demoPassword = await argon2.hash("0000",{type:argon2.argon2id});
+      const [unitRows] = await conn.execute("SELECT id FROM organizational_units ORDER BY id LIMIT 4");
+      let units=unitRows.map(x=>x.id);
+      if (!units.length) {
+        for (const name of ["آموزش","فناوری","اداری","مالی"]) {
+          const [r]=await conn.execute("INSERT INTO organizational_units(name) VALUES (?)",[name]); units.push(r.insertId);
+        }
+      }
+      const demo=[["EMP1001","مریم","احمدی","کارشناس آموزش"],["EMP1002","علی","رضایی","کارشناس فناوری"],["EMP1003","سارا","محمدی","کارشناس اداری"],["EMP1004","رضا","کریمی","کارشناس مالی"]];
+      for(let i=0;i<demo.length;i++) await conn.execute("INSERT INTO users (unit_id,username,password_hash,role,first_name,last_name,job_title,account_status,must_change_password) VALUES (?,?,?,'employee',?,?,?,'active',1)",[units[i%units.length],demo[i][0],demoPassword,demo[i][1],demo[i][2],demo[i][3]]);
+    }
+  } finally { conn.release(); }
+}
+app.get("/health",async(_req,res)=>{try{await db.query("SELECT 1");res.json({ok:true,service:"farhangian-remote-work",database:"connected"});}catch{res.status(503).json({ok:false,database:"unavailable"});}});
+app.get("/api/csrf",(req,res)=>res.json({token:csrfToken(req.sessionID)}));
+app.get("/api/me",(req,res)=>res.json({user:req.session.user||null}));
+app.post("/api/login",loginLimiter,requireCsrf,async(req,res)=>{
+  const username=String(req.body?.username||"").trim(); const password=String(req.body?.password||"");
+  if(!username||!password||username.length>80||password.length>256) return res.status(400).json({error:"نام کاربری یا رمز عبور نامعتبر است."});
+  const [rows]=await db.execute("SELECT * FROM users WHERE username=? AND account_status='active' LIMIT 1",[username]);
+  const user=rows[0];
+  if(!user || (user.locked_until && new Date(user.locked_until)>new Date()) || !(await argon2.verify(user.password_hash,password).catch(()=>false))) {
+    if(user) await db.execute("UPDATE users SET failed_login_count=failed_login_count+1, locked_until=IF(failed_login_count+1>=8,DATE_ADD(NOW(),INTERVAL 15 MINUTE),locked_until) WHERE id=?",[user.id]);
+    return res.status(401).json({error:"نام کاربری یا رمز عبور اشتباه است."});
+  }
+  await db.execute("UPDATE users SET failed_login_count=0,locked_until=NULL,last_login_at=NOW() WHERE id=?",[user.id]);
+  await new Promise((resolve,reject)=>req.session.regenerate(err=>err?reject(err):resolve()));
+  req.session.user=safeUser(user);
+  await audit(user.id,"login","user",user.id);
+  res.json({user:req.session.user});
+});
+app.post("/api/logout",auth,requireCsrf,async(req,res)=>{await new Promise(resolve=>req.session.destroy(()=>resolve()));res.clearCookie("farhangian.sid");res.json({ok:true});});
+app.post("/api/change-password",auth,requireCsrf,async(req,res)=>{
+  const oldPassword=String(req.body?.oldPassword||""),newPassword=String(req.body?.newPassword||"");
+  if(newPassword.length<12 || newPassword.length>256) return res.status(400).json({error:"رمز جدید باید حداقل ۱۲ نویسه داشته باشد."});
+  const [rows]=await db.execute("SELECT password_hash FROM users WHERE id=?",[req.session.user.id]);
+  if(!rows[0] || !(await argon2.verify(rows[0].password_hash,oldPassword).catch(()=>false))) return res.status(400).json({error:"رمز فعلی صحیح نیست."});
+  const hash=await argon2.hash(newPassword,{type:argon2.argon2id});
+  await db.execute("UPDATE users SET password_hash=?,must_change_password=0 WHERE id=?",[hash,req.session.user.id]);
+  req.session.user.mustChangePassword=false;
+  await audit(req.session.user.id,"password_changed","user",req.session.user.id);
+  res.json({ok:true,user:req.session.user});
+});
+app.get("/api/users",auth,president,async(req,res)=>{
+  const [rows]=await db.execute("SELECT id,username,role,first_name,last_name,unit_id,job_title,account_status,must_change_password FROM users ORDER BY id DESC");
+  res.json({users:rows});
+});
+app.post("/api/users",auth,president,requireCsrf,async(req,res)=>{
+  const b=req.body||{}, username=String(b.username||"").trim(), first=String(b.firstName||"").trim(), last=String(b.lastName||"").trim();
+  if(!/^[A-Za-z0-9_-]{4,80}$/.test(username)||!first||!last||!["employee"].includes(b.role||"employee")) return res.status(400).json({error:"اطلاعات حساب کارمند کامل یا معتبر نیست."});
+  const initial=String(b.initialPassword||"0000"); if(initial.length<4||initial.length>128)return res.status(400).json({error:"رمز موقت نامعتبر است."});
+  const hash=await argon2.hash(initial,{type:argon2.argon2id});
+  try {
+    const [r]=await db.execute("INSERT INTO users (unit_id,username,password_hash,role,first_name,last_name,job_title,account_status,must_change_password,created_by) VALUES (?,?,?,'employee',?,?,?,'active',1,?)",[b.unitId||null,username,hash,first,last,String(b.jobTitle||""),req.session.user.id]);
+    await audit(req.session.user.id,"employee_created","user",r.insertId,{username});
+    res.status(201).json({id:r.insertId,username,mustChangePassword:true});
+  } catch(e) { if(e.code==="ER_DUP_ENTRY")return res.status(409).json({error:"این نام کاربری قبلاً ثبت شده است."}); throw e; }
+});
+app.get("/api/requests",auth,async(req,res)=>{
+  const isPresident=req.session.user.role==="president";
+  const [rows]=await db.execute(`SELECT r.*,u.first_name,u.last_name,u.username FROM remote_work_requests r JOIN users u ON u.id=r.employee_id ${isPresident?"":"WHERE r.employee_id=?"} ORDER BY r.submitted_at DESC LIMIT 200`,isPresident?[]:[req.session.user.id]);
+  res.json({requests:rows});
+});
+app.post("/api/requests",auth,requireCsrf,async(req,res)=>{
+  const b=req.body||{},start=b.startDate,end=b.endDate;
+  if(!start||!end||start>end||!b.reasonCategory||!b.plannedTasks||!b.expectedOutputs)return res.status(400).json({error:"تاریخ‌ها، علت، فعالیت‌ها و خروجی مورد انتظار الزامی است."});
+  const [r]=await db.execute("INSERT INTO remote_work_requests (employee_id,start_date,end_date,reason_category,reason_detail,planned_tasks,expected_outputs) VALUES (?,?,?,?,?,?,?)",[req.session.user.id,start,end,String(b.reasonCategory),String(b.reasonDetail||""),String(b.plannedTasks),String(b.expectedOutputs)]);
+  await audit(req.session.user.id,"request_submitted","remote_work_request",r.insertId);
+  res.status(201).json({id:r.insertId,status:"pending"});
+});
+app.patch("/api/requests/:id/review",auth,president,requireCsrf,async(req,res)=>{
+  const status=req.body?.status,comment=String(req.body?.comment||"");
+  if(!["approved","rejected","revision_requested"].includes(status))return res.status(400).json({error:"وضعیت تصمیم نامعتبر است."});
+  const [r]=await db.execute("UPDATE remote_work_requests SET status=?,reviewer_id=?,review_comment=?,reviewed_at=NOW() WHERE id=?",[status,req.session.user.id,comment,Number(req.params.id)]);
+  if(!r.affectedRows)return res.status(404).json({error:"درخواست پیدا نشد."});
+  await audit(req.session.user.id,"request_reviewed","remote_work_request",Number(req.params.id),{status});
+  res.json({ok:true});
+});
+app.get("/api/reports",auth,async(req,res)=>{
+  const isPresident=req.session.user.role==="president";
+  const [rows]=await db.execute(`SELECT w.*,u.first_name,u.last_name FROM work_reports w JOIN users u ON u.id=w.employee_id ${isPresident?"":"WHERE w.employee_id=?"} ORDER BY w.created_at DESC LIMIT 200`,isPresident?[]:[req.session.user.id]);
+  res.json({reports:rows});
+});
+app.post("/api/reports",auth,requireCsrf,async(req,res)=>{
+  const b=req.body||{};if(!b.title||!b.description||!b.reportDate)return res.status(400).json({error:"عنوان، تاریخ و شرح گزارش الزامی است."});
+  const [r]=await db.execute("INSERT INTO work_reports (employee_id,request_id,title,report_date,description,progress_percent,results,notes) VALUES (?,?,?,?,?,?,?,?)",[req.session.user.id,b.requestId||null,String(b.title),b.reportDate,String(b.description),Math.max(0,Math.min(100,Number(b.progressPercent||0))),String(b.results||""),String(b.notes||"")]);
+  await audit(req.session.user.id,"report_submitted","work_report",r.insertId);
+  res.status(201).json({id:r.insertId});
+});
+app.get("/api/missions",auth,async(req,res)=>{
+  const [rows]=await db.execute(req.session.user.role==="president"
+    ? "SELECT m.*,COUNT(a.id) AS assigned_count FROM work_missions m LEFT JOIN mission_assignments a ON a.mission_id=m.id GROUP BY m.id ORDER BY m.created_at DESC"
+    : "SELECT m.*,a.status AS my_status,a.progress_percent AS my_progress FROM mission_assignments a JOIN work_missions m ON m.id=a.mission_id WHERE a.employee_id=? ORDER BY m.created_at DESC",[...(req.session.user.role==="president"?[]:[req.session.user.id])]);
+  res.json({missions:rows});
+});
+app.post("/api/missions",auth,president,requireCsrf,async(req,res)=>{
+  const b=req.body||{};if(!b.title||!b.description||!b.dueAt)return res.status(400).json({error:"عنوان، شرح و مهلت الزامی است."});
+  const recipients=b.audience==="all_employees"?(await db.execute("SELECT id FROM users WHERE role='employee' AND account_status='active'"))[0].map(x=>x.id):Array.isArray(b.employeeIds)?b.employeeIds.map(Number):[];
+  if(!recipients.length)return res.status(400).json({error:"حداقل یک کارمند باید انتخاب شود."});
+  const conn=await db.getConnection();try{await conn.beginTransaction();const [r]=await conn.execute("INSERT INTO work_missions (created_by,title,description,due_at,audience) VALUES (?,?,?,?,?)",[req.session.user.id,String(b.title),String(b.description),b.dueAt,b.audience==="all_employees"?"all_employees":"selected_employees"]);for(const id of recipients)await conn.execute("INSERT INTO mission_assignments (mission_id,employee_id) VALUES (?,?)",[r.insertId,id]);await conn.commit();await audit(req.session.user.id,"mission_created","work_mission",r.insertId,{recipients:recipients.length});res.status(201).json({id:r.insertId,assigned:recipients.length});}catch(e){await conn.rollback();throw e;}finally{conn.release();}
+});
+app.get("/api/messages/:userId",auth,async(req,res)=>{
+  const other=Number(req.params.userId);if(req.session.user.role!=="president" && other!==1)return res.status(403).json({error:"دسترسی به این گفت‌وگو مجاز نیست."});
+  const [rows]=await db.execute("SELECT id,sender_id,recipient_id,body,read_at,created_at FROM private_messages WHERE (sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?) ORDER BY created_at ASC LIMIT 300",[req.session.user.id,other,other,req.session.user.id]);
+  res.json({messages:rows});
+});
+app.post("/api/messages",auth,requireCsrf,async(req,res)=>{
+  const to=Number(req.body?.recipientId),body=String(req.body?.body||"").trim();if(!to||!body||body.length>5000)return res.status(400).json({error:"گیرنده و پیام معتبر الزامی است."});
+  const [users]=await db.execute("SELECT id,role FROM users WHERE id=? AND account_status='active'",[to]);if(!users.length)return res.status(404).json({error:"گیرنده پیدا نشد."});
+  if(req.session.user.role==="employee" && users[0].role!=="president")return res.status(403).json({error:"کارمند فقط می‌تواند به رئیس دانشگاه پیام دهد."});
+  if(req.session.user.role==="president" && users[0].role!=="employee")return res.status(400).json({error:"گیرنده باید کارمند باشد."});
+  const [r]=await db.execute("INSERT INTO private_messages (sender_id,recipient_id,body) VALUES (?,?,?)",[req.session.user.id,to,body]);
+  res.status(201).json({id:r.insertId});
+});
+app.use(express.static(__dirname,{extensions:["html"]}));
+app.get("*",(_req,res)=>res.sendFile(path.join(__dirname,"index.html")));
+app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"خطای داخلی سامانه؛ شناسه پیگیری در گزارش سرور ثبت شد."});});
+
+await migrate();
+app.listen(port,"0.0.0.0",()=>console.log(`Farhangian remote-work demo listening on ${port}`));
