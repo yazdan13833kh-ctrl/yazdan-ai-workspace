@@ -185,7 +185,7 @@ app.post("/api/messages",auth,requireCsrf,async(req,res)=>{
   res.status(201).json({id:r.insertId});
 });
 app.use(express.static(__dirname,{extensions:["html"]}));
-app.get("*",(_req,res)=>res.sendFile(path.join(__dirname,"index.html")));
+app.use((req,res,next)=>{if(req.method==="GET" && !req.path.startsWith("/api/") && req.path!=="/health") return res.sendFile(path.join(__dirname,"index.html")); next();});
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"خطای داخلی سامانه؛ شناسه پیگیری در گزارش سرور ثبت شد."});});
 
 await migrate();
