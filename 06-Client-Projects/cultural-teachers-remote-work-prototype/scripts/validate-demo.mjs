@@ -18,7 +18,14 @@ const required = [
   'id="messages"',
   'id="missions"',
   'نسخه آزمایشی رابط کاربری',
-  'navigator.serviceWorker.register("./sw.js")'
+  'navigator.serviceWorker.register("./sw.js")',
+  'id="authGate"',
+  'id="loginForm"',
+  'id="reportForm"',
+  'id="bulkUsersFile"',
+  'async function importEmployees()',
+  'async function loadReports()',
+  'function apiPost(url,data)'
 ];
 for (const item of required) {
   if (!html.includes(item)) throw new Error(`Missing required UI feature: ${item}`);
