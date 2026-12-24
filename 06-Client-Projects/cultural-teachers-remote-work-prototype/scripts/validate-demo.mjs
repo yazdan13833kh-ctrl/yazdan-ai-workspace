@@ -8,6 +8,7 @@ const htmlPath = path.join(root, "index.html");
 const html = fs.readFileSync(htmlPath, "utf8");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
 const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+const server = fs.readFileSync(path.join(root, "server.mjs"), "utf8");
 
 const required = [
   'lang="fa" dir="rtl"',
@@ -25,10 +26,20 @@ const required = [
   'id="bulkUsersFile"',
   'async function importEmployees()',
   'async function loadReports()',
-  'function apiPost(url,data)'
+  'function apiPost(url,data)',
+  'src="./icon.svg"',
+  'id="auth-mark"',
+  'CSRF session persistence',
+  'DEMO_CREDENTIALS_RESET_VERSION'
 ];
 for (const item of required) {
   if (!html.includes(item)) throw new Error(`Missing required UI feature: ${item}`);
+}
+if (html.includes("media.canva.com")) {
+  throw new Error("Brand assets must be served from stable local files, not expiring Canva URLs.");
+}
+if (!server.includes('req.session.save(err=>') || !server.includes('DEMO_CREDENTIALS_RESET_VERSION')) {
+  throw new Error("CSRF session persistence or one-time demo credential recovery is missing.");
 }
 if (html.includes("empNational") || html.includes("demoNationalIds")) {
   throw new Error("Demo must not collect or retain national ID values.");
