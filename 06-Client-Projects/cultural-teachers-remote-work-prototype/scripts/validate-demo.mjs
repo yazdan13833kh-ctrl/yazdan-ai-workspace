@@ -21,7 +21,7 @@ const required = [
   'id="employeeForm"',
   'id="messages"',
   'id="missions"',
-  'نسخه آزمایشی رابط کاربری',
+  'اتاق بازبینی بدون رمز',
   'navigator.serviceWorker.register("./sw.js")',
   'id="authGate"',
   'id="loginForm"',
