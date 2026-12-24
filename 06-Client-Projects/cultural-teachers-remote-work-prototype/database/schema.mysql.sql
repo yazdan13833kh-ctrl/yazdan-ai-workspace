@@ -3,7 +3,7 @@
 -- Apply only to a NEW, dedicated database after approval. Never run against an existing project database.
 -- National IDs must be encrypted at application level; only a keyed HMAC hash is stored for uniqueness.
 
-CREATE TABLE organizational_units (
+CREATE TABLE IF NOT EXISTS organizational_units (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   name VARCHAR(160) NOT NULL,
   code VARCHAR(40) NULL,
@@ -15,7 +15,7 @@ CREATE TABLE organizational_units (
   KEY ix_units_active_name (is_active, name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   unit_id BIGINT UNSIGNED NULL,
   username VARCHAR(80) NOT NULL,
@@ -44,7 +44,7 @@ CREATE TABLE users (
   CONSTRAINT fk_users_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE auth_sessions (
+CREATE TABLE IF NOT EXISTS auth_sessions (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id BIGINT UNSIGNED NOT NULL,
   token_hash BINARY(32) NOT NULL,
@@ -58,7 +58,7 @@ CREATE TABLE auth_sessions (
   CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE remote_work_requests (
+CREATE TABLE IF NOT EXISTS remote_work_requests (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   employee_id BIGINT UNSIGNED NOT NULL,
   start_date DATE NOT NULL,
@@ -81,7 +81,7 @@ CREATE TABLE remote_work_requests (
   CONSTRAINT fk_requests_reviewer FOREIGN KEY (reviewer_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE work_reports (
+CREATE TABLE IF NOT EXISTS work_reports (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   employee_id BIGINT UNSIGNED NOT NULL,
   request_id BIGINT UNSIGNED NULL,
@@ -105,7 +105,7 @@ CREATE TABLE work_reports (
   CONSTRAINT fk_reports_reviewer FOREIGN KEY (reviewer_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE file_attachments (
+CREATE TABLE IF NOT EXISTS file_attachments (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   uploaded_by BIGINT UNSIGNED NOT NULL,
   request_id BIGINT UNSIGNED NULL,
@@ -126,7 +126,7 @@ CREATE TABLE file_attachments (
   CONSTRAINT fk_attachments_report FOREIGN KEY (report_id) REFERENCES work_reports(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE work_missions (
+CREATE TABLE IF NOT EXISTS work_missions (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   created_by BIGINT UNSIGNED NOT NULL,
   title VARCHAR(200) NOT NULL,
@@ -140,7 +140,7 @@ CREATE TABLE work_missions (
   CONSTRAINT fk_missions_creator FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE mission_assignments (
+CREATE TABLE IF NOT EXISTS mission_assignments (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   mission_id BIGINT UNSIGNED NOT NULL,
   employee_id BIGINT UNSIGNED NOT NULL,
@@ -157,7 +157,7 @@ CREATE TABLE mission_assignments (
   CONSTRAINT fk_assignments_employee FOREIGN KEY (employee_id) REFERENCES users(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE private_messages (
+CREATE TABLE IF NOT EXISTS private_messages (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   sender_id BIGINT UNSIGNED NOT NULL,
   recipient_id BIGINT UNSIGNED NOT NULL,
@@ -171,7 +171,7 @@ CREATE TABLE private_messages (
   CONSTRAINT fk_messages_recipient FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE audit_logs (
+CREATE TABLE IF NOT EXISTS audit_logs (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   actor_id BIGINT UNSIGNED NULL,
   action VARCHAR(100) NOT NULL,
