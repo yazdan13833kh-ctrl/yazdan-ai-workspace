@@ -71,6 +71,8 @@ body{background:var(--bg);color:var(--ink)}
 .review-mode form{opacity:.78}
 .review-mode form button:disabled,.review-mode button:disabled{cursor:not-allowed;opacity:.55}
 @media(max-width:900px){.review-role-switch{order:3;width:100%;justify-content:center}.top{height:auto;min-height:76px;flex-wrap:wrap;padding:10px 14px}.user{margin-right:auto}}
+
+.section-back{display:inline-flex;align-items:center;gap:7px;margin:0 0 14px auto;min-height:38px;font-size:11px;border-radius:10px}.section-back:focus-visible{outline:3px solid #39a6b4;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -141,7 +143,25 @@ body{background:var(--bg);color:var(--ink)}
 <script>
 const REVIEW_MODE=new URLSearchParams(window.location.search).get("preview")==="1";
 const titles={dashboard:'داشبورد مدیریتی',requests:'درخواست‌های دورکاری',staff:'مدیریت کارکنان',outputs:'خروجی فعالیت‌ها',reports:'گزارش‌های مدیریتی',new:'ثبت درخواست جدید',quality:'کنترل کیفیت و پیشنهادها',panels:'پنل‌های کاربران',myhistory:'سوابق شخصی من',messages:'گفت‌وگوها',missions:'مأموریت‌ها'};
-function toggleMenu(){const s=document.getElementById('sideMenu'),b=document.getElementById('drawerBackdrop'),btn=document.getElementById('menuToggle');const open=!s.classList.contains('open');s.classList.toggle('open',open);b.classList.toggle('show',open);btn.setAttribute('aria-expanded',String(open))}function closeMenu(){document.getElementById('sideMenu').classList.remove('open');document.getElementById('drawerBackdrop').classList.remove('show');document.getElementById('menuToggle').setAttribute('aria-expanded','false')}function showPage(id){closeMenu();document.querySelectorAll('.section').forEach(x=>x.classList.toggle('show',x.id===id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));document.getElementById('topTitle').textContent=titles[id]||'سامانه';if(!REVIEW_MODE){if(id==='requests')loadRequests();if(id==='staff')loadUsers();if(id==='missions')loadApiMissions();if(id==='myhistory')loadReports();if(id==='outputs'){loadAttachments();loadAttachmentReports();}}}
+let pageHistory=[];let currentPage='dashboard';
+function toggleMenu(){const s=document.getElementById('sideMenu'),b=document.getElementById('drawerBackdrop'),btn=document.getElementById('menuToggle');const open=!s.classList.contains('open');s.classList.toggle('open',open);b.classList.toggle('show',open);btn.setAttribute('aria-expanded',String(open))}
+function closeMenu(){document.getElementById('sideMenu').classList.remove('open');document.getElementById('drawerBackdrop').classList.remove('show');document.getElementById('menuToggle').setAttribute('aria-expanded','false')}
+function ensureBackControl(section){
+ let btn=section.querySelector('.section-back');
+ if(!btn){btn=document.createElement('button');btn.type='button';btn.className='btn light section-back';btn.textContent='← بازگشت به صفحه قبل';btn.setAttribute('aria-label','بازگشت به صفحه قبلی');btn.addEventListener('click',goBackPage);section.insertBefore(btn,section.firstChild);}
+ btn.style.display='inline-flex';
+}
+function goBackPage(){const previous=pageHistory.pop()||'dashboard';showPage(previous,{remember:false});}
+function showPage(id,options={}){
+ closeMenu();
+ if(!document.getElementById(id))return;
+ if(options.remember!==false&&currentPage!==id)pageHistory.push(currentPage);
+ currentPage=id;
+ document.querySelectorAll('.section').forEach(x=>{x.classList.toggle('show',x.id===id);if(x.id===id)ensureBackControl(x);});
+ document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));
+ document.getElementById('topTitle').textContent=titles[id]||'سامانه';
+ if(!REVIEW_MODE){if(id==='requests')loadRequests();if(id==='staff')loadUsers();if(id==='missions')loadApiMissions();if(id==='myhistory')loadReports();if(id==='outputs'){loadAttachments();loadAttachmentReports();}}
+}
 document.getElementById('menuToggle').addEventListener('click',toggleMenu);document.getElementById('drawerBackdrop').addEventListener('click',closeMenu);document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 let currentRole='president';function setRole(btn,role){currentRole=role;document.querySelectorAll('[data-preview-role]').forEach(x=>x.classList.toggle('active',x.dataset.previewRole===role));document.getElementById('presidentDashboard').style.display=role==='president'?'block':'none';document.getElementById('employeeDashboard').style.display=role==='employee'?'block':'none';const captions={president:'نمای جامع دانشگاه؛ مدیریت کل درخواست‌ها، کارکنان، گزارش‌ها و کنترل کیفیت',employee:'فضای شخصی کارمند؛ ثبت درخواست، ارسال خروجی و مشاهده سوابق خود'};document.getElementById('roleCaption').textContent=captions[role];document.getElementById('dashboardTitle').textContent=role==='president'?'داشبورد مدیریتی رئیس دانشگاه':'داشبورد شخصی کارمند';document.querySelectorAll('.nav button[data-roles]').forEach(x=>x.style.display=x.dataset.roles.split(',').includes(role)?'block':'none');showPage('dashboard');document.querySelector('.heading .btn').style.display=role==='employee'?'inline-block':'none';document.querySelector('.user small').textContent=REVIEW_MODE?'حالت مشاهده · فقط داده نمونه':(role==='president'?'رئیس دانشگاه · پنل مدیریتی':'کارمند · پنل شخصی');document.getElementById('presidentMissionArea').style.display=role==='president'?'block':'none';document.getElementById('employeeMissionArea').style.display=role==='employee'?'block':'none';renderChatPeople();}
 function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',2600)}
