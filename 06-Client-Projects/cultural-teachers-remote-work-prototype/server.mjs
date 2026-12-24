@@ -164,6 +164,27 @@ app.post("/api/change-password",auth,requireCsrf,async(req,res)=>{
   await audit(req.session.user.id,"password_changed","user",req.session.user.id);
   res.json({ok:true,user:req.session.user});
 });
+app.get("/api/dashboard/summary",auth,async(req,res)=>{
+  const isPresident=req.session.user.role==="president",id=req.session.user.id;
+  if(isPresident){
+    const [[employees],[pending],[approved],[reports],[latest]]=await Promise.all([
+      db.execute("SELECT COUNT(*) AS n FROM users WHERE role='employee' AND account_status='active'"),
+      db.execute("SELECT COUNT(*) AS n FROM remote_work_requests WHERE status='pending'"),
+      db.execute("SELECT COUNT(*) AS n FROM remote_work_requests WHERE status='approved'"),
+      db.execute("SELECT COUNT(*) AS n FROM work_reports WHERE status IN ('submitted','under_review')"),
+      db.execute("SELECT r.id,u.first_name,u.last_name,ou.name AS unit_name,r.reason_category,r.start_date,r.end_date,r.status FROM remote_work_requests r JOIN users u ON u.id=r.employee_id LEFT JOIN organizational_units ou ON ou.id=u.unit_id ORDER BY r.submitted_at DESC LIMIT 5")
+    ]);
+    return res.json({role:"president",stats:{employees:employees[0].n,pending:pending[0].n,approved:approved[0].n,reports:reports[0].n},latest});
+  }
+  const [[total],[pending],[approved],[reports],[latest]]=await Promise.all([
+    db.execute("SELECT COUNT(*) AS n FROM remote_work_requests WHERE employee_id=?",[id]),
+    db.execute("SELECT COUNT(*) AS n FROM remote_work_requests WHERE employee_id=? AND status='pending'",[id]),
+    db.execute("SELECT COUNT(*) AS n FROM remote_work_requests WHERE employee_id=? AND status='approved'",[id]),
+    db.execute("SELECT COUNT(*) AS n FROM work_reports WHERE employee_id=?",[id]),
+    db.execute("SELECT id,reason_category,start_date,end_date,status,review_comment FROM remote_work_requests WHERE employee_id=? ORDER BY submitted_at DESC LIMIT 5",[id])
+  ]);
+  res.json({role:"employee",stats:{requests:total[0].n,pending:pending[0].n,approved:approved[0].n,reports:reports[0].n},latest});
+});
 app.get("/api/users",auth,president,async(req,res)=>{
   const [rows]=await db.execute("SELECT u.id,u.username,u.role,u.first_name,u.last_name,u.unit_id,ou.name AS unit_name,u.job_title,u.phone_ciphertext,u.date_of_birth_ciphertext,u.account_status,u.must_change_password FROM users u LEFT JOIN organizational_units ou ON ou.id=u.unit_id ORDER BY u.id DESC");
   res.json({users:rows.map(({phone_ciphertext,date_of_birth_ciphertext,...u})=>({...u,phone:decryptPii(phone_ciphertext),date_of_birth:decryptPii(date_of_birth_ciphertext)}))});
