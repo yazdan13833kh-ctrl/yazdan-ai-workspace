@@ -32,7 +32,8 @@ if (manifest.display !== "standalone" || manifest.lang !== "fa" || manifest.dir 
 if (!worker.includes("CACHE_NAME") || !worker.includes("caches.match")) {
   throw new Error("Offline service worker behavior is missing.");
 }
-const script = [...html.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)].map((m) => m[1]).join("\\n");
+const script = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).join("
+");
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "farhangian-demo-"));
 const tempFile = path.join(tempDir, "inline.js");
 try {
