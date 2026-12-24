@@ -49,8 +49,8 @@ if (html.includes("media.canva.com")) {
 if (!server.includes('req.session.save(err=>') || !server.includes('DEMO_CREDENTIALS_RESET_VERSION') ||
     !server.includes('app.post("/api/attachments"') || !server.includes('app.get("/api/attachments/:id/preview"') ||
     !server.includes('mammoth.convertToHtml') || !server.includes('ExcelJS.Workbook') ||
-    !server.includes('Demo account self-check:') || !server.includes('/api/exports/reports.xlsx') ||
-    !server.includes('/api/exports/requests.xlsx') || !server.includes('app.get("/api/dashboard/summary"') || !packageJson.dependencies.mammoth || !packageJson.dependencies["sanitize-html"]) {
+    !server.includes('Demo account self-check:') || !server.includes('app.get("/api/exports/"+kind+".xlsx"') ||
+    !server.includes('app.get("/api/exports/"+kind+"/print"') || !server.includes('app.get("/api/dashboard/summary"') || !packageJson.dependencies.mammoth || !packageJson.dependencies["sanitize-html"]) {
   throw new Error("CSRF session persistence or one-time demo credential recovery is missing.");
 }
 if (html.includes("empNational") || html.includes("demoNationalIds")) {
