@@ -140,7 +140,7 @@ app.post("/api/requests",auth,requireCsrf,async(req,res)=>{
   await audit(req.session.user.id,"request_submitted","remote_work_request",r.insertId);
   res.status(201).json({id:r.insertId,status:"pending"});
 });
-app.patch("/api/requests/:id/review",auth,president,requireCsrf,async(req,res)=>{
+app.post("/api/requests/:id/review",auth,president,requireCsrf,async(req,res)=>{
   const status=req.body?.status,comment=String(req.body?.comment||"");
   if(!["approved","rejected","revision_requested"].includes(status))return res.status(400).json({error:"وضعیت تصمیم نامعتبر است."});
   const [r]=await db.execute("UPDATE remote_work_requests SET status=?,reviewer_id=?,review_comment=?,reviewed_at=NOW() WHERE id=?",[status,req.session.user.id,comment,Number(req.params.id)]);
