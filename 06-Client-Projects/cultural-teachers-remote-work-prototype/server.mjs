@@ -125,8 +125,10 @@ app.post("/api/users",auth,president,requireCsrf,async(req,res)=>{
   if(!/^[A-Za-z0-9_-]{4,80}$/.test(username)||!first||!last||!["employee"].includes(b.role||"employee")) return res.status(400).json({error:"اطلاعات حساب کارمند کامل یا معتبر نیست."});
   const initial=String(b.initialPassword||"0000"); if(initial.length<4||initial.length>128)return res.status(400).json({error:"رمز موقت نامعتبر است."});
   const hash=await argon2.hash(initial,{type:argon2.argon2id});
+  let unitId=b.unitId||null;
+  if(!unitId && b.unitName){const [units]=await db.execute("SELECT id FROM organizational_units WHERE name=? LIMIT 1",[String(b.unitName).trim()]);if(units.length)unitId=units[0].id;else{const [unit]=await db.execute("INSERT INTO organizational_units(name) VALUES (?)",[String(b.unitName).trim()]);unitId=unit.insertId;}}
   try {
-    const [r]=await db.execute("INSERT INTO users (unit_id,username,password_hash,role,first_name,last_name,job_title,account_status,must_change_password,created_by) VALUES (?,?,?,'employee',?,?,?,'active',1,?)",[b.unitId||null,username,hash,first,last,String(b.jobTitle||""),req.session.user.id]);
+    const [r]=await db.execute("INSERT INTO users (unit_id,username,password_hash,role,first_name,last_name,job_title,account_status,must_change_password,created_by) VALUES (?,?,?,'employee',?,?,?,'active',1,?)",[unitId,username,hash,first,last,String(b.jobTitle||""),req.session.user.id]);
     await audit(req.session.user.id,"employee_created","user",r.insertId,{username});
     res.status(201).json({id:r.insertId,username,mustChangePassword:true});
   } catch(e) { if(e.code==="ER_DUP_ENTRY")return res.status(409).json({error:"این نام کاربری قبلاً ثبت شده است."}); throw e; }
