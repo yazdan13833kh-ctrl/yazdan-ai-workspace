@@ -1,0 +1,44 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+
+const root = process.cwd();
+const htmlPath = path.join(root, "index.html");
+const html = fs.readFileSync(htmlPath, "utf8");
+const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
+const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+
+const required = [
+  'lang="fa" dir="rtl"',
+  'id="presidentDashboard"',
+  'id="employeeDashboard"',
+  'id="reqForm"',
+  'id="employeeForm"',
+  'id="messages"',
+  'id="missions"',
+  'نسخه آزمایشی رابط کاربری',
+  'navigator.serviceWorker.register("./sw.js")'
+];
+for (const item of required) {
+  if (!html.includes(item)) throw new Error(`Missing required UI feature: ${item}`);
+}
+if (html.includes("empNational") || html.includes("demoNationalIds")) {
+  throw new Error("Demo must not collect or retain national ID values.");
+}
+if (manifest.display !== "standalone" || manifest.lang !== "fa" || manifest.dir !== "rtl") {
+  throw new Error("PWA manifest metadata is incomplete.");
+}
+if (!worker.includes("CACHE_NAME") || !worker.includes("caches.match")) {
+  throw new Error("Offline service worker behavior is missing.");
+}
+const script = [...html.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)].map((m) => m[1]).join("\\n");
+const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "farhangian-demo-"));
+const tempFile = path.join(tempDir, "inline.js");
+try {
+  fs.writeFileSync(tempFile, script);
+  execFileSync(process.execPath, ["--check", tempFile], { stdio: "inherit" });
+} finally {
+  fs.rmSync(tempDir, { recursive: true, force: true });
+}
+console.log("Demo validation passed: RTL UI, two role views, privacy guard, PWA metadata, offline worker and JavaScript syntax.");
