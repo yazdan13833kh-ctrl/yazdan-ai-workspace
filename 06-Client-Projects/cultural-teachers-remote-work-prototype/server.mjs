@@ -126,6 +126,13 @@ async function migrate() {
   } finally { conn.release(); }
 }
 app.get("/health",async(_req,res)=>{try{await db.query("SELECT 1");res.json({ok:true,service:"farhangian-remote-work",database:"connected"});}catch{res.status(503).json({ok:false,database:"unavailable"});}});
+app.get("/health/auth",async(_req,res)=>{
+  try{
+    const [rows]=await db.execute("SELECT username,password_hash,account_status,failed_login_count,locked_until,must_change_password FROM users WHERE username IN ('0000','EMP1001','EMP1002','EMP1003','EMP1004')");
+    const ready=rows.length===5&&await Promise.all(rows.map(async u=>u.account_status==="active"&&(!u.locked_until||new Date(u.locked_until)<=new Date())&&!!u.must_change_password&&await argon2.verify(u.password_hash,"0000").catch(()=>false))).then(flags=>flags.every(Boolean));
+    res.set("Cache-Control","no-store").json({ok:ready,demoAccountsReady:ready});
+  }catch{res.status(503).json({ok:false,demoAccountsReady:false});}
+});
 app.get("/api/csrf",(req,res,next)=>{
   // saveUninitialized=false requires a real session write before issuing a token;
   // otherwise the browser receives a token for a session ID it never stores.
