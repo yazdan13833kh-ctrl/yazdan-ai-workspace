@@ -9,6 +9,7 @@ const html = fs.readFileSync(htmlPath, "utf8");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
 const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const server = fs.readFileSync(path.join(root, "server.mjs"), "utf8");
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 
 const required = [
   'lang="fa" dir="rtl"',
@@ -42,7 +43,8 @@ if (html.includes("media.canva.com")) {
 }
 if (!server.includes('req.session.save(err=>') || !server.includes('DEMO_CREDENTIALS_RESET_VERSION') ||
     !server.includes('app.post("/api/attachments"') || !server.includes('app.get("/api/attachments/:id/preview"') ||
-    !server.includes('mammoth.convertToHtml') || !server.includes('ExcelJS.Workbook')) {
+    !server.includes('mammoth.convertToHtml') || !server.includes('ExcelJS.Workbook') ||
+    !server.includes('Demo account self-check:') || !packageJson.dependencies.mammoth || !packageJson.dependencies["sanitize-html"]) {
   throw new Error("CSRF session persistence or one-time demo credential recovery is missing.");
 }
 if (html.includes("empNational") || html.includes("demoNationalIds")) {
