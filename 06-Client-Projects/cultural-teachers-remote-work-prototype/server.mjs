@@ -319,7 +319,14 @@ app.get(["/","/index.html"],(_req,res)=>res.sendFile(path.join(__dirname,"index.
 app.get("/manifest.webmanifest",(_req,res)=>res.type("application/manifest+json").sendFile(path.join(__dirname,"manifest.webmanifest")));
 app.get("/icon.svg",(_req,res)=>res.type("image/svg+xml").sendFile(path.join(__dirname,"icon.svg")));
 app.get("/sw.js",(_req,res)=>res.type("application/javascript").sendFile(path.join(__dirname,"sw.js")));
-app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"خطای داخلی سامانه؛ شناسه پیگیری در گزارش سرور ثبت شد."});});
+app.use((err,_req,res,_next)=>{
+  if(err instanceof multer.MulterError){
+    const tooLarge=err.code==="LIMIT_FILE_SIZE";
+    return res.status(tooLarge?413:400).json({error:tooLarge?"حجم فایل بیش از ۵ مگابایت است.":"بارگذاری فایل ناموفق بود."});
+  }
+  console.error(err);
+  res.status(500).json({error:"خطای داخلی سامانه؛ شناسه پیگیری در گزارش سرور ثبت شد."});
+});
 
 await migrate();
 app.listen(port,"0.0.0.0",()=>console.log(`Farhangian remote-work demo listening on ${port}`));
