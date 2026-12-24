@@ -134,6 +134,7 @@ app.get("/api/requests",auth,async(req,res)=>{
   res.json({requests:rows});
 });
 app.post("/api/requests",auth,requireCsrf,async(req,res)=>{
+  if(req.session.user.role!=="employee") return res.status(403).json({error:"ثبت درخواست دورکاری فقط برای حساب کارمند مجاز است."});
   const b=req.body||{},start=b.startDate,end=b.endDate;
   if(!start||!end||start>end||!b.reasonCategory||!b.plannedTasks||!b.expectedOutputs)return res.status(400).json({error:"تاریخ‌ها، علت، فعالیت‌ها و خروجی مورد انتظار الزامی است."});
   const [r]=await db.execute("INSERT INTO remote_work_requests (employee_id,start_date,end_date,reason_category,reason_detail,planned_tasks,expected_outputs) VALUES (?,?,?,?,?,?,?)",[req.session.user.id,start,end,String(b.reasonCategory),String(b.reasonDetail||""),String(b.plannedTasks),String(b.expectedOutputs)]);
