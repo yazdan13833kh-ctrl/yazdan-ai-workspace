@@ -89,6 +89,18 @@ async function migrate() {
       const passwordHash = await argon2.hash(process.env.ADMIN_INITIAL_PASSWORD || "0000",{type:argon2.argon2id});
       await conn.execute("INSERT INTO users (username,password_hash,role,first_name,last_name,account_status,must_change_password) VALUES (?,?,?,?,?,'active',1)",["0000",passwordHash,"president","مدیر","آزمایشی"]);
     }
+    // One-time staging credential reset, keyed by a version stored in the DB.
+    // This only targets the five synthetic demo usernames and never touches real staff.
+    const resetVersion=process.env.DEMO_CREDENTIALS_RESET_VERSION;
+    if(resetVersion){
+      await conn.query("CREATE TABLE IF NOT EXISTS app_settings (setting_key VARCHAR(120) NOT NULL PRIMARY KEY, setting_value VARCHAR(255) NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+      const [markers]=await conn.execute("SELECT setting_value FROM app_settings WHERE setting_key='demo_credentials_reset_version' LIMIT 1");
+      if(!markers.length || markers[0].setting_value!==resetVersion){
+        const resetHash=await argon2.hash("0000",{type:argon2.argon2id});
+        await conn.execute("UPDATE users SET password_hash=?,failed_login_count=0,locked_until=NULL,must_change_password=1 WHERE username IN ('0000','EMP1001','EMP1002','EMP1003','EMP1004')",[resetHash]);
+        await conn.execute("INSERT INTO app_settings(setting_key,setting_value) VALUES('demo_credentials_reset_version',?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)",[resetVersion]);
+      }
+    }
     const [employees] = await conn.execute("SELECT COUNT(*) AS n FROM users WHERE role='employee'");
     if (Number(employees[0].n) === 0) {
       const demoPassword = await argon2.hash("0000",{type:argon2.argon2id});
@@ -105,7 +117,16 @@ async function migrate() {
   } finally { conn.release(); }
 }
 app.get("/health",async(_req,res)=>{try{await db.query("SELECT 1");res.json({ok:true,service:"farhangian-remote-work",database:"connected"});}catch{res.status(503).json({ok:false,database:"unavailable"});}});
-app.get("/api/csrf",(req,res)=>res.json({token:csrfToken(req.sessionID)}));
+app.get("/api/csrf",(req,res,next)=>{
+  // saveUninitialized=false requires a real session write before issuing a token;
+  // otherwise the browser receives a token for a session ID it never stores.
+  req.session.csrfReady=true;
+  req.session.save(err=>{
+    if(err)return next(err);
+    res.set("Cache-Control","no-store");
+    res.json({token:csrfToken(req.sessionID)});
+  });
+});
 app.get("/api/me",(req,res)=>res.json({user:req.session.user||null}));
 app.post("/api/login",loginLimiter,requireCsrf,async(req,res)=>{
   const username=String(req.body?.username||"").trim(); const password=String(req.body?.password||"");
