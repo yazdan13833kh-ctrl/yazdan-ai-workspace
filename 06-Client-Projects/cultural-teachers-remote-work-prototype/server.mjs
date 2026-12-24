@@ -206,6 +206,23 @@ app.post("/api/users",auth,president,requireCsrf,async(req,res)=>{
     res.status(201).json({id:r.insertId,username,mustChangePassword:true});
   } catch(e) { if(e.code==="ER_DUP_ENTRY")return res.status(409).json({error:"این نام کاربری قبلاً ثبت شده است."}); throw e; }
 });
+app.post("/api/users/:id/status",auth,president,requireCsrf,async(req,res)=>{
+  const id=Number(req.params.id),status=String(req.body?.status||"");
+  if(!["active","suspended","disabled"].includes(status))return res.status(400).json({error:"وضعیت حساب معتبر نیست."});
+  const [target]=await db.execute("SELECT id,role FROM users WHERE id=?",[id]);
+  if(!target.length||target[0].role!=="employee")return res.status(404).json({error:"حساب کارمند پیدا نشد."});
+  await db.execute("UPDATE users SET account_status=? WHERE id=?",[status,id]);
+  await audit(req.session.user.id,"employee_status_changed","user",id,{status});
+  res.json({ok:true});
+});
+app.post("/api/users/:id/reset-password",auth,president,requireCsrf,async(req,res)=>{
+  const id=Number(req.params.id),[target]=await db.execute("SELECT id,role FROM users WHERE id=?",[id]);
+  if(!target.length||target[0].role!=="employee")return res.status(404).json({error:"حساب کارمند پیدا نشد."});
+  const hash=await argon2.hash("0000",{type:argon2.argon2id});
+  await db.execute("UPDATE users SET password_hash=?,must_change_password=1,failed_login_count=0,locked_until=NULL WHERE id=?",[hash,id]);
+  await audit(req.session.user.id,"employee_password_reset","user",id);
+  res.json({ok:true,initialPassword:"0000"});
+});
 app.post("/api/users/import",auth,president,requireCsrf,upload.single("file"),async(req,res)=>{
   if(!req.file) return res.status(400).json({error:"فایل Excel با پسوند .xlsx انتخاب کنید."});
   const workbook=new ExcelJS.Workbook();
