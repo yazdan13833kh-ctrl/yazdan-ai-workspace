@@ -338,7 +338,7 @@ app.get("/api/attachments/:id/preview",auth,async(req,res)=>{
 app.get("/api/missions",auth,async(req,res)=>{
   const [rows]=await db.execute(req.session.user.role==="president"
     ? "SELECT m.*,COUNT(a.id) AS assigned_count,SUM(a.status='submitted') AS submitted_count,ROUND(AVG(a.progress_percent)) AS average_progress FROM work_missions m LEFT JOIN mission_assignments a ON a.mission_id=m.id GROUP BY m.id ORDER BY m.created_at DESC"
-    : "SELECT m.*,a.status AS my_status,a.progress_percent AS my_progress FROM mission_assignments a JOIN work_missions m ON m.id=a.mission_id WHERE a.employee_id=? ORDER BY m.created_at DESC",[...(req.session.user.role==="president"?[]:[req.session.user.id])]);
+    : "SELECT m.*,a.status AS my_status,a.progress_percent AS my_progress,a.employee_note FROM mission_assignments a JOIN work_missions m ON m.id=a.mission_id WHERE a.employee_id=? ORDER BY m.created_at DESC",[...(req.session.user.role==="president"?[]:[req.session.user.id])]);
   res.json({missions:rows});
 });
 app.post("/api/missions",auth,president,requireCsrf,async(req,res)=>{
