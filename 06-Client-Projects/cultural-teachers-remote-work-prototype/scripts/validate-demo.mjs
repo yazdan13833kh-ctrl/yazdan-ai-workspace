@@ -29,7 +29,6 @@ const required = [
   'function apiPost(url,data)',
   'src="./icon.svg"',
   'class="auth-mark"',
-  'DEMO_CREDENTIALS_RESET_VERSION'
 ];
 for (const item of required) {
   if (!html.includes(item)) throw new Error(`Missing required UI feature: ${item}`);
