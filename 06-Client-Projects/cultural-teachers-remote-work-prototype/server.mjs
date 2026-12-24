@@ -247,6 +247,29 @@ app.post("/api/reports",auth,requireCsrf,async(req,res)=>{
 });
 function safeFileName(name){return String(name||"attachment").replace(/[\\/\\r\\n\\0]/g,"_").slice(0,180);}
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+async function makeExportRows(kind){
+  if(kind==="requests"){
+    const [rows]=await db.execute("SELECT r.id,u.first_name,u.last_name,ou.name AS unit_name,r.start_date,r.end_date,r.reason_category,r.reason_detail,r.planned_tasks,r.expected_outputs,r.status,r.review_comment,r.submitted_at FROM remote_work_requests r JOIN users u ON u.id=r.employee_id LEFT JOIN organizational_units ou ON ou.id=u.unit_id ORDER BY r.submitted_at DESC");
+    return {headers:["شماره","نام کارمند","واحد","از تاریخ","تا تاریخ","علت","توضیحات","فعالیت‌ها","خروجی مورد انتظار","وضعیت","نظر رئیس","تاریخ ثبت"],rows:rows.map(r=>[r.id,r.first_name+" "+r.last_name,r.unit_name||"",r.start_date,r.end_date,r.reason_category,r.reason_detail||"",r.planned_tasks,r.expected_outputs,r.status,r.review_comment||"",r.submitted_at])};
+  }
+  const [rows]=await db.execute("SELECT w.id,u.first_name,u.last_name,ou.name AS unit_name,w.title,w.report_date,w.description,w.progress_percent,w.results,w.notes,w.status,w.review_comment,w.created_at FROM work_reports w JOIN users u ON u.id=w.employee_id LEFT JOIN organizational_units ou ON ou.id=u.unit_id ORDER BY w.report_date DESC");
+  return {headers:["شماره","نام کارمند","واحد","عنوان گزارش","تاریخ گزارش","شرح فعالیت","درصد پیشرفت","نتایج","توضیحات","وضعیت","بازخورد رئیس","تاریخ ثبت"],rows:rows.map(r=>[r.id,r.first_name+" "+r.last_name,r.unit_name||"",r.title,r.report_date,r.description,r.progress_percent,r.results||"",r.notes||"",r.status,r.review_comment||"",r.created_at])};
+}
+function printExportHtml(title,headers,rows){
+  const table="<table><thead><tr>"+headers.map(x=>"<th>"+escapeHtml(x)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(row=>"<tr>"+row.map(x=>"<td>"+escapeHtml(x instanceof Date?x.toLocaleString("fa-IR"):x)+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
+  return "<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"+escapeHtml(title)+"</title><style>body{font-family:Tahoma,sans-serif;color:#172b3a;padding:24px}h1{font-size:20px}p{color:#65788a;font-size:12px}table{width:100%;border-collapse:collapse;font-size:10px}th,td{border:1px solid #ccd8df;padding:7px;text-align:right;vertical-align:top}th{background:#edf4f7}@media print{body{padding:0}.no-print{display:none}table{font-size:9px}}</style><button class='no-print' onclick='window.print()'>چاپ / ذخیره PDF</button><h1>"+escapeHtml(title)+"</h1><p>سامانه مدیریت دورکاری دانشگاه فرهنگیان · گزارش استخراج‌شده از پایگاه داده</p>"+table+"</html>";
+}
+for(const kind of ["requests","reports"]){
+  app.get("/api/exports/"+kind+".xlsx",auth,president,async(_req,res)=>{
+    const data=await makeExportRows(kind),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet(kind==="requests"?"درخواست‌ها":"گزارش‌ها");
+    ws.addRow(data.headers);data.rows.forEach(row=>ws.addRow(row));
+    ws.views=[{state:"frozen",ySplit:1}];ws.getRow(1).font={bold:true};ws.columns.forEach(col=>{col.width=Math.min(36,Math.max(14,...Array.from({length:Math.min(ws.rowCount,30)},(_,i)=>String(ws.getRow(i+1).getCell(col.number).text||"").length+2)));});
+    const buffer=await wb.xlsx.writeBuffer();res.set("Cache-Control","private, no-store").set("Content-Disposition","attachment; filename="+kind+"-farhangian.xlsx").type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet").send(Buffer.from(buffer));
+  });
+  app.get("/api/exports/"+kind+"/print",auth,president,async(_req,res)=>{
+    const data=await makeExportRows(kind);res.set("Cache-Control","private, no-store").type("html").send(printExportHtml(kind==="requests"?"گزارش درخواست‌های دورکاری":"گزارش فعالیت کارکنان",data.headers,data.rows));
+  });
+}
 app.get("/api/attachments",auth,async(req,res)=>{
   const [rows]=await db.execute(`SELECT f.id,f.original_name,f.mime_type,f.file_size,f.created_at,f.report_id,f.request_id,u.first_name,u.last_name,COALESCE(w.employee_id,r.employee_id) AS owner_id FROM file_attachments f JOIN users u ON u.id=f.uploaded_by LEFT JOIN work_reports w ON w.id=f.report_id LEFT JOIN remote_work_requests r ON r.id=f.request_id ${req.session.user.role==="president"?"":"WHERE COALESCE(w.employee_id,r.employee_id)=?"} ORDER BY f.created_at DESC LIMIT 200`,req.session.user.role==="president"?[]:[req.session.user.id]);
   res.json({attachments:rows});
