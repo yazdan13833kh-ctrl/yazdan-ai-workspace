@@ -135,7 +135,7 @@ app.post("/api/change-password",auth,requireCsrf,async(req,res)=>{
   res.json({ok:true,user:req.session.user});
 });
 app.get("/api/users",auth,president,async(req,res)=>{
-  const [rows]=await db.execute("SELECT id,username,role,first_name,last_name,unit_id,job_title,phone_ciphertext,date_of_birth_ciphertext,account_status,must_change_password FROM users ORDER BY id DESC");
+  const [rows]=await db.execute("SELECT u.id,u.username,u.role,u.first_name,u.last_name,u.unit_id,ou.name AS unit_name,u.job_title,u.phone_ciphertext,u.date_of_birth_ciphertext,u.account_status,u.must_change_password FROM users u LEFT JOIN organizational_units ou ON ou.id=u.unit_id ORDER BY u.id DESC");
   res.json({users:rows.map(({phone_ciphertext,date_of_birth_ciphertext,...u})=>({...u,phone:decryptPii(phone_ciphertext),date_of_birth:decryptPii(date_of_birth_ciphertext)}))});
 });
 app.post("/api/users",auth,president,requireCsrf,async(req,res)=>{
