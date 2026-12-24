@@ -22,4 +22,4 @@ jobs:
         with:
           node-version: 22
       - name: Validate demo
-        run: node scripts/validate-demo.mjs
+        run: npm run check
