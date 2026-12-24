@@ -325,6 +325,12 @@ app.post("/api/attachments",auth,requireCsrf,attachmentUpload.single("file"),asy
   if(!signatures[ext])return res.status(400).json({error:"محتوای فایل با پسوند آن مطابقت ندارد."});
   if(ext===".xlsx"){const wb=new ExcelJS.Workbook();await wb.xlsx.load(buf);if(!wb.worksheets.length)return res.status(400).json({error:"فایل Excel معتبر نیست."});}
   if(ext===".docx"){const doc=await mammoth.extractRawText({buffer:buf});if(!doc.value.trim())return res.status(400).json({error:"فایل Word معتبر یا دارای متن قابل‌خواندن نیست."});}
+  const [[userUsage],[allUsage]]=await Promise.all([
+    db.execute("SELECT COALESCE(SUM(file_size),0) AS used FROM file_attachments WHERE uploaded_by=?",[req.session.user.id]),
+    db.execute("SELECT COALESCE(SUM(file_size),0) AS used FROM file_attachments")
+  ]);
+  if(Number(userUsage[0].used)+buf.length>50*1024*1024)return res.status(413).json({error:"سقف ذخیره فایل هر حساب در نسخه آزمایشی ۵۰ مگابایت است."});
+  if(Number(allUsage[0].used)+buf.length>350*1024*1024)return res.status(507).json({error:"ظرفیت ذخیره‌سازی آزمایشی تکمیل شده است."});
   const mime={".pdf":"application/pdf",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".xlsx":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",".docx":"application/vnd.openxmlformats-officedocument.wordprocessingml.document"}[ext];
   const key=crypto.randomUUID(),hash=crypto.createHash("sha256").update(buf).digest();
   const [r]=await db.execute("INSERT INTO file_attachments (uploaded_by,request_id,report_id,original_name,storage_key,mime_type,file_size,sha256,scan_status,file_data) VALUES (?,?,?,?,?,?,?,?, 'validated',?)",[req.session.user.id,requestId,reportId,safeFileName(req.file.originalname),key,mime,buf.length,hash,buf]);
