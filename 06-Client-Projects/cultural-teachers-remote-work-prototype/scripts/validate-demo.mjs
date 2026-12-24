@@ -28,7 +28,7 @@ const required = [
   'async function loadReports()',
   'function apiPost(url,data)',
   'src="./icon.svg"',
-  'id="auth-mark"',
+  'class="auth-mark"',
   'CSRF session persistence',
   'DEMO_CREDENTIALS_RESET_VERSION'
 ];
