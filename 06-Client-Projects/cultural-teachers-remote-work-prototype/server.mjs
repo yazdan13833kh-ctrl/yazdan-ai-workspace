@@ -107,9 +107,9 @@ async function migrate() {
         await conn.execute("INSERT INTO app_settings(setting_key,setting_value) VALUES('demo_credentials_reset_version',?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)",[resetVersion]);
       }
     }
-    const [demoRows]=await conn.execute("SELECT username,password_hash,account_status,failed_login_count,locked_until FROM users WHERE username IN ('0000','EMP1001','EMP1002','EMP1003','EMP1004')");
-    const demoChecks=await Promise.all(demoRows.map(async u=>({username:u.username,active:u.account_status==="active",passwordReady:await argon2.verify(u.password_hash,"0000").catch(()=>false),unlocked:!u.locked_until||new Date(u.locked_until)<=new Date(),mustChange:true})));
-    console.log("Demo account self-check:",JSON.stringify({count:demoChecks.length,allReady:demoChecks.length===5&&demoChecks.every(x=>x.active&&x.passwordReady&&x.unlocked),accounts:demoChecks.map(({username,active,passwordReady,unlocked})=>({username,active,passwordReady,unlocked}))}));
+    const [demoRows]=await conn.execute("SELECT username,password_hash,account_status,failed_login_count,locked_until,must_change_password FROM users WHERE username IN ('0000','EMP1001','EMP1002','EMP1003','EMP1004')");
+    const demoChecks=await Promise.all(demoRows.map(async u=>({username:u.username,active:u.account_status==="active",passwordReady:await argon2.verify(u.password_hash,"0000").catch(()=>false),unlocked:!u.locked_until||new Date(u.locked_until)<=new Date(),mustChange:!!u.must_change_password})));
+    console.log("Demo account self-check:",JSON.stringify({count:demoChecks.length,allReady:demoChecks.length===5&&demoChecks.every(x=>x.active&&x.passwordReady&&x.unlocked&&x.mustChange),accounts:demoChecks.map(({username,active,passwordReady,unlocked})=>({username,active,passwordReady,unlocked}))}));
     const [employees] = await conn.execute("SELECT COUNT(*) AS n FROM users WHERE role='employee'");
     if (Number(employees[0].n) === 0) {
       const demoPassword = await argon2.hash("0000",{type:argon2.argon2id});
