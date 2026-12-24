@@ -337,7 +337,7 @@ app.get("/api/attachments/:id/preview",auth,async(req,res)=>{
 });
 app.get("/api/missions",auth,async(req,res)=>{
   const [rows]=await db.execute(req.session.user.role==="president"
-    ? "SELECT m.*,COUNT(a.id) AS assigned_count FROM work_missions m LEFT JOIN mission_assignments a ON a.mission_id=m.id GROUP BY m.id ORDER BY m.created_at DESC"
+    ? "SELECT m.*,COUNT(a.id) AS assigned_count,SUM(a.status='submitted') AS submitted_count,ROUND(AVG(a.progress_percent)) AS average_progress FROM work_missions m LEFT JOIN mission_assignments a ON a.mission_id=m.id GROUP BY m.id ORDER BY m.created_at DESC"
     : "SELECT m.*,a.status AS my_status,a.progress_percent AS my_progress FROM mission_assignments a JOIN work_missions m ON m.id=a.mission_id WHERE a.employee_id=? ORDER BY m.created_at DESC",[...(req.session.user.role==="president"?[]:[req.session.user.id])]);
   res.json({missions:rows});
 });
@@ -347,8 +347,17 @@ app.post("/api/missions",auth,president,requireCsrf,async(req,res)=>{
   if(!recipients.length)return res.status(400).json({error:"حداقل یک کارمند باید انتخاب شود."});
   const conn=await db.getConnection();try{await conn.beginTransaction();const [r]=await conn.execute("INSERT INTO work_missions (created_by,title,description,due_at,audience) VALUES (?,?,?,?,?)",[req.session.user.id,String(b.title),String(b.description),b.dueAt,b.audience==="all_employees"?"all_employees":"selected_employees"]);for(const id of recipients)await conn.execute("INSERT INTO mission_assignments (mission_id,employee_id) VALUES (?,?)",[r.insertId,id]);await conn.commit();await audit(req.session.user.id,"mission_created","work_mission",r.insertId,{recipients:recipients.length});res.status(201).json({id:r.insertId,assigned:recipients.length});}catch(e){await conn.rollback();throw e;}finally{conn.release();}
 });
+app.post("/api/missions/:id/progress",auth,requireCsrf,async(req,res)=>{
+  if(req.session.user.role!=="employee")return res.status(403).json({error:"فقط کارمند می‌تواند پیشرفت مأموریت خود را ثبت کند."});
+  const progress=Math.max(0,Math.min(100,Number(req.body?.progressPercent??0))),status=["in_progress","submitted"].includes(req.body?.status)?req.body.status:"in_progress",note=String(req.body?.note||"").slice(0,2000);
+  const [r]=await db.execute("UPDATE mission_assignments SET status=?,progress_percent=?,employee_note=?,submitted_at=IF(?='submitted',NOW(),submitted_at) WHERE mission_id=? AND employee_id=?",[status,progress,note,status,Number(req.params.id),req.session.user.id]);
+  if(!r.affectedRows)return res.status(404).json({error:"این مأموریت برای حساب شما ثبت نشده است."});
+  await audit(req.session.user.id,"mission_progress_updated","mission_assignment",Number(req.params.id),{progress,status});
+  res.json({ok:true});
+});
 app.get("/api/messages/:userId",auth,async(req,res)=>{
   const other=Number(req.params.userId);if(req.session.user.role!=="president" && other!==1)return res.status(403).json({error:"دسترسی به این گفت‌وگو مجاز نیست."});
+  await db.execute("UPDATE private_messages SET read_at=NOW() WHERE sender_id=? AND recipient_id=? AND read_at IS NULL",[other,req.session.user.id]);
   const [rows]=await db.execute("SELECT id,sender_id,recipient_id,body,read_at,created_at FROM private_messages WHERE (sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?) ORDER BY created_at ASC LIMIT 300",[req.session.user.id,other,other,req.session.user.id]);
   res.json({messages:rows});
 });
