@@ -20,13 +20,13 @@ const db = mysql.createPool({
   host: process.env.MYSQLHOST, port: Number(process.env.MYSQLPORT || 3306),
   user: process.env.MYSQLUSER, password: process.env.MYSQLPASSWORD,
   database: process.env.MYSQLDATABASE, waitForConnections: true,
-  connectionLimit: 10, queueLimit: 0, charset: "utf8mb4"
+  connectionLimit: 10, queueLimit: 0, charset: "utf8mb4", ssl: { minVersion: "TLSv1.2", rejectUnauthorized: false }
 });
 const MySQLStore = MySQLStoreFactory(session);
 const sessionStore = new MySQLStore({
   host: process.env.MYSQLHOST, port: Number(process.env.MYSQLPORT || 3306),
   user: process.env.MYSQLUSER, password: process.env.MYSQLPASSWORD,
-  database: process.env.MYSQLDATABASE, clearExpired: true,
+  database: process.env.MYSQLDATABASE, ssl: { minVersion: "TLSv1.2", rejectUnauthorized: false }, clearExpired: true,
   checkExpirationInterval: 15 * 60 * 1000, expiration: 8 * 60 * 60 * 1000
 });
 const cookieSecure = process.env.NODE_ENV === "production";
