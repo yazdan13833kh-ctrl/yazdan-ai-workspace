@@ -45,6 +45,22 @@ app.use(session({
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: true, legacyHeaders: false });
 const csrfSecret = process.env.CSRF_SECRET || crypto.randomBytes(32).toString("hex");
 function csrfToken(sid) { return crypto.createHmac("sha256", csrfSecret).update(sid).digest("hex"); }
+function encryptPii(value) {
+  const keyHex=process.env.PII_ENCRYPTION_KEY||"";
+  if(!/^[0-9a-f]{64}$/i.test(keyHex)) throw new Error("PII_ENCRYPTION_KEY must be a 32-byte hex secret.");
+  const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv("aes-256-gcm",Buffer.from(keyHex,"hex"),iv);
+  const encrypted=Buffer.concat([cipher.update(String(value),"utf8"),cipher.final()]);
+  return Buffer.concat([iv,cipher.getAuthTag(),encrypted]);
+}
+function decryptPii(value) {
+  if(!value)return null;
+  const keyHex=process.env.PII_ENCRYPTION_KEY||"";
+  if(!/^[0-9a-f]{64}$/i.test(keyHex)) return null;
+  const data=Buffer.from(value);if(data.length<29)return null;
+  const iv=data.subarray(0,12),tag=data.subarray(12,28),body=data.subarray(28);
+  const decipher=crypto.createDecipheriv("aes-256-gcm",Buffer.from(keyHex,"hex"),iv);decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(body),decipher.final()]).toString("utf8");
+}
 function requireCsrf(req,res,next) {
   const supplied = req.get("x-csrf-token") || "";
   const expected = csrfToken(req.sessionID);
@@ -117,8 +133,8 @@ app.post("/api/change-password",auth,requireCsrf,async(req,res)=>{
   res.json({ok:true,user:req.session.user});
 });
 app.get("/api/users",auth,president,async(req,res)=>{
-  const [rows]=await db.execute("SELECT id,username,role,first_name,last_name,unit_id,job_title,account_status,must_change_password FROM users ORDER BY id DESC");
-  res.json({users:rows});
+  const [rows]=await db.execute("SELECT id,username,role,first_name,last_name,unit_id,job_title,phone_ciphertext,date_of_birth_ciphertext,account_status,must_change_password FROM users ORDER BY id DESC");
+  res.json({users:rows.map(u=>({...u,phone:decryptPii(u.phone_ciphertext),date_of_birth:decryptPii(u.date_of_birth_ciphertext)}))});
 });
 app.post("/api/users",auth,president,requireCsrf,async(req,res)=>{
   const b=req.body||{}, username=String(b.username||"").trim(), first=String(b.firstName||"").trim(), last=String(b.lastName||"").trim();
@@ -127,8 +143,10 @@ app.post("/api/users",auth,president,requireCsrf,async(req,res)=>{
   const hash=await argon2.hash(initial,{type:argon2.argon2id});
   let unitId=b.unitId||null;
   if(!unitId && b.unitName){const [units]=await db.execute("SELECT id FROM organizational_units WHERE name=? LIMIT 1",[String(b.unitName).trim()]);if(units.length)unitId=units[0].id;else{const [unit]=await db.execute("INSERT INTO organizational_units(name) VALUES (?)",[String(b.unitName).trim()]);unitId=unit.insertId;}}
+  const phoneCipher=b.phone?encryptPii(String(b.phone)):null;
+  const dobCipher=b.dateOfBirth?encryptPii(String(b.dateOfBirth)):null;
   try {
-    const [r]=await db.execute("INSERT INTO users (unit_id,username,password_hash,role,first_name,last_name,job_title,account_status,must_change_password,created_by) VALUES (?,?,?,'employee',?,?,?,'active',1,?)",[unitId,username,hash,first,last,String(b.jobTitle||""),req.session.user.id]);
+    const [r]=await db.execute("INSERT INTO users (unit_id,username,password_hash,role,first_name,last_name,job_title,phone_ciphertext,date_of_birth_ciphertext,account_status,must_change_password,created_by) VALUES (?,?,?,'employee',?,?,?,?,?,'active',1,?)",[unitId,username,hash,first,last,String(b.jobTitle||""),phoneCipher,dobCipher,req.session.user.id]);
     await audit(req.session.user.id,"employee_created","user",r.insertId,{username});
     res.status(201).json({id:r.insertId,username,mustChangePassword:true});
   } catch(e) { if(e.code==="ER_DUP_ENTRY")return res.status(409).json({error:"این نام کاربری قبلاً ثبت شده است."}); throw e; }
