@@ -82,7 +82,8 @@ async function migrate() {
     const schemaSql = schema.split(/\r?\n/).filter(line => !line.trim().startsWith("--")).join("\n");
     const statements = schemaSql.split(";").map(sql => sql.trim()).filter(Boolean);
     for (const sql of statements) await conn.query(sql);
-    await conn.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS date_of_birth_ciphertext VARBINARY(512) NULL");
+    const [dobColumn]=await conn.query("SHOW COLUMNS FROM users LIKE 'date_of_birth_ciphertext'");
+    if(!dobColumn.length) await conn.query("ALTER TABLE users ADD COLUMN date_of_birth_ciphertext VARBINARY(512) NULL");
     const [rows] = await conn.execute("SELECT id FROM users WHERE username = ? LIMIT 1",["0000"]);
     if (!rows.length) {
       const passwordHash = await argon2.hash(process.env.ADMIN_INITIAL_PASSWORD || "0000",{type:argon2.argon2id});
