@@ -312,7 +312,7 @@ async function scanAttachmentWithClamAV(buffer){
       else if(response.includes("ERROR"))finish(Object.assign(new Error("اسکنر ضدبدافزار خطا برگرداند."),{status:503}));
     });
     socket.on("connect",()=>{
-      socket.write(Buffer.from("INSTREAM\\0","binary"));
+      socket.write(Buffer.from("INSTREAM\0","binary"));
       for(let offset=0;offset<buffer.length;offset+=64*1024){
         const part=buffer.subarray(offset,Math.min(offset+64*1024,buffer.length));
         const size=Buffer.alloc(4);size.writeUInt32BE(part.length,0);socket.write(size);socket.write(part);
