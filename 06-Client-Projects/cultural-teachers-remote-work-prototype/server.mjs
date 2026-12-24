@@ -184,8 +184,11 @@ app.post("/api/messages",auth,requireCsrf,async(req,res)=>{
   const [r]=await db.execute("INSERT INTO private_messages (sender_id,recipient_id,body) VALUES (?,?,?)",[req.session.user.id,to,body]);
   res.status(201).json({id:r.insertId});
 });
-app.use(express.static(__dirname,{extensions:["html"]}));
-app.use((req,res,next)=>{if(req.method==="GET" && !req.path.startsWith("/api/") && req.path!=="/health") return res.sendFile(path.join(__dirname,"index.html")); next();});
+// Serve only the public app shell; never expose source code, SQL migrations, or environment examples.
+app.get(["/","/index.html"],(_req,res)=>res.sendFile(path.join(__dirname,"index.html")));
+app.get("/manifest.webmanifest",(_req,res)=>res.type("application/manifest+json").sendFile(path.join(__dirname,"manifest.webmanifest")));
+app.get("/icon.svg",(_req,res)=>res.type("image/svg+xml").sendFile(path.join(__dirname,"icon.svg")));
+app.get("/sw.js",(_req,res)=>res.type("application/javascript").sendFile(path.join(__dirname,"sw.js")));
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({error:"خطای داخلی سامانه؛ شناسه پیگیری در گزارش سرور ثبت شد."});});
 
 await migrate();
