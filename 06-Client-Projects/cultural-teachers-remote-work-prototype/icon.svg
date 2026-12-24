@@ -1,8 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="112" fill="#102a43"/>
-<path d="M256 70 405 126v112c0 104-62 164-149 204-87-40-149-100-149-204V126z" fill="#176b87" stroke="#75d5d4" stroke-width="14"/>
-<path d="M172 194h168v22H172zm18 42h132v110H190z" fill="#fff"/>
-<path d="M220 254h72v92h-72z" fill="#35c5c8"/>
-<path d="M160 356h192v18H160z" fill="#fff"/>
-<path d="M256 112v50m-25-25h50" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">نشان سامانه هوشمند دورکاری</title>
+<desc id="desc">نشان آموزشی با کتاب گشوده و نور دانش</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#102a68"/><stop offset="1" stop-color="#1b3f94"/></linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0d18a"/><stop offset="1" stop-color="#c99b42"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<circle cx="256" cy="240" r="166" fill="none" stroke="#ffffff" stroke-opacity=".2" stroke-width="8"/>
+<path d="M256 70c-45 0-82 37-82 82v16" fill="none" stroke="#f0d18a" stroke-width="15" stroke-linecap="round"/>
+<path d="M338 168v-16c0-45-37-82-82-82" fill="none" stroke="#f0d18a" stroke-width="15" stroke-linecap="round"/>
+<path d="M256 115v74" stroke="url(#gold)" stroke-width="16" stroke-linecap="round"/>
+<path d="M226 150c0-19 13-34 30-34s30 15 30 34c0 14-9 23-17 32h-26c-8-9-17-18-17-32z" fill="url(#gold)"/>
+<path d="M238 188h36m-31 17h26" stroke="#f0d18a" stroke-width="10" stroke-linecap="round"/>
+<path d="M112 272c54-18 103-12 144 17v126c-42-27-90-34-144-16z" fill="#ffffff"/>
+<path d="M400 272c-54-18-103-12-144 17v126c42-27 90-34 144-16z" fill="#eaf1ff"/>
+<path d="M256 289v126" stroke="#1b3f94" stroke-width="12" stroke-linecap="round"/>
+<path d="M145 302c35-7 67-3 94 11m-94 20c35-7 67-3 94 11m134-42c-35-7-67-3-94 11m94 20c-35-7-67-3-94 11" fill="none" stroke="#1b3f94" stroke-opacity=".45" stroke-width="8" stroke-linecap="round"/>
+<path d="M146 432c43-14 80-8 110 10 30-18 67-24 110-10" fill="none" stroke="url(#gold)" stroke-width="12" stroke-linecap="round"/>
+<circle cx="256" cy="465" r="8" fill="#f0d18a"/>
 </svg>
