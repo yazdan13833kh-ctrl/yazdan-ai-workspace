@@ -323,6 +323,22 @@ async function scanAttachmentWithClamAV(buffer){
 }
 function safeFileName(name){return String(name||"attachment").replace(/[\\/\\r\\n\\0]/g,"_").slice(0,180);}
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function safeArgb(value){const hex=String(value||"").replace(/^FF/i,"");return /^[0-9a-f]{6}$/i.test(hex)?"#"+hex:null;}
+function excelCellStyle(cell){
+  const css=[],font=cell.font||{},alignment=cell.alignment||{},fill=cell.fill||{};
+  if(font.bold)css.push("font-weight:700");
+  if(font.italic)css.push("font-style:italic");
+  if(font.underline)css.push("text-decoration:underline");
+  if(Number(font.size)>=8&&Number(font.size)<=24)css.push("font-size:"+Number(font.size)+"px");
+  const fc=safeArgb(font.color?.argb);if(fc)css.push("color:"+fc);
+  const bg=fill.type==="pattern"&&fill.pattern==="solid"?safeArgb(fill.fgColor?.argb):null;if(bg)css.push("background-color:"+bg);
+  if(["left","center","right","justify"].includes(alignment.horizontal))css.push("text-align:"+alignment.horizontal);
+  if(["top","middle","bottom"].includes(alignment.vertical))css.push("vertical-align:"+(alignment.vertical==="middle"?"middle":alignment.vertical));
+  if(alignment.wrapText)css.push("white-space:pre-wrap");
+  if(alignment.textRotation===90)css.push("writing-mode:vertical-rl");
+  for(const edge of ["top","right","bottom","left"]){const border=cell.border?.[edge];if(border?.style){const color=safeArgb(border.color?.argb)||"#cbd5e1";css.push("border-"+edge+":1px solid "+color);}}
+  return css.length?' style="'+css.join(";")+'"':"";
+}
 async function makeExportRows(kind){
   if(kind==="requests"){
     const [rows]=await db.execute("SELECT r.id,u.first_name,u.last_name,ou.name AS unit_name,r.start_date,r.end_date,r.reason_category,r.reason_detail,r.planned_tasks,r.expected_outputs,r.status,r.review_comment,r.submitted_at FROM remote_work_requests r JOIN users u ON u.id=r.employee_id LEFT JOIN organizational_units ou ON ou.id=u.unit_id ORDER BY r.submitted_at DESC");
@@ -387,8 +403,8 @@ app.get("/api/attachments/:id/preview",auth,async(req,res)=>{
   if(ext===".xlsx"){
     const wb=new ExcelJS.Workbook();await wb.xlsx.load(buf);const ws=wb.worksheets[0];let body="";
     const maxRow=Math.min(ws.rowCount,100),maxCol=Math.min(ws.columnCount,20);
-    for(let r=1;r<=maxRow;r++){body+="<tr>";for(let c=1;c<=maxCol;c++)body+="<td>"+escapeHtml(ws.getRow(r).getCell(c).text)+"</td>";body+="</tr>";}
-    res.type("html").send("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>پیش‌نمایش Excel</title><style>body{font-family:Tahoma,sans-serif;padding:16px;background:#f4f7f9}table{border-collapse:collapse;background:white;width:100%;font-size:13px}td{border:1px solid #dce5eb;padding:8px;white-space:pre-wrap}</style><h3>"+escapeHtml(f.original_name)+"</h3><p>نمایش حداکثر ۱۰۰ ردیف و ۲۰ ستون نخست</p><table>"+body+"</table></html>");return;
+    for(let r=1;r<=maxRow;r++){body+="<tr>";for(let c=1;c<=maxCol;c++){const cell=ws.getRow(r).getCell(c);body+="<td"+excelCellStyle(cell)+">"+escapeHtml(cell.text)+"</td>";}body+="</tr>";}
+    res.type("html").send("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>پیش‌نمایش Excel</title><style>body{font-family:Tahoma,sans-serif;padding:16px;background:#f4f7f9}table{border-collapse:collapse;background:white;width:max-content;min-width:100%;font-size:13px}td{border:1px solid #dce5eb;padding:8px;min-width:80px;white-space:pre-wrap}</style><h3>"+escapeHtml(f.original_name)+"</h3><p>نمایش حداکثر ۱۰۰ ردیف و ۲۰ ستون نخست</p><table>"+body+"</table></html>");return;
   }
   if(ext===".docx"){
     const result=await mammoth.convertToHtml({buffer:buf});
