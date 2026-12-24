@@ -51,7 +51,7 @@ document.getElementById('previewFile').addEventListener('change',e=>{const file=
 document.getElementById('suggestForm').addEventListener('submit',e=>{e.preventDefault();toast('پیشنهاد آزمایشی ثبت شد؛ در نسخه اصلی ذخیره و پیگیری می‌شود.');e.target.reset()});
 
 let currentUser=null;let demoStaff=[{id:2,name:'مریم احمدی',unit:'آموزش'},{id:3,name:'علی رضایی',unit:'فناوری'},{id:4,name:'سارا محمدی',unit:'اداری'},{id:5,name:'رضا کریمی',unit:'مالی'}];
-let chatStore=JSON.parse(localStorage.getItem('farhangianDemoChats')||'{}'),missionStore=JSON.parse(localStorage.getItem('farhangianDemoMissions')||'[]'),activeChat='m1';
+let chatStore=JSON.parse(localStorage.getItem('farhangianDemoChats')||'{}'),missionStore=JSON.parse(localStorage.getItem('farhangianDemoMissions')||'[]'),activeChat='2';
 if(!chatStore.m1)chatStore.m1=[{from:'president',text:'سلام، لطفاً وضعیت گزارش برنامه‌ریزی آموزشی را اعلام کنید.',time:'امروز ۰۹:۱۵'},{from:'employee',text:'سلام. گزارش در حال تکمیل است و تا پایان امروز ارسال می‌شود.',time:'امروز ۰۹:۳۲'}];
 if(!chatStore.a1)chatStore.a1=[{from:'president',text:'لطفاً مستندات به‌روزرسانی سامانه را ارسال کنید.',time:'دیروز ۱۴:۱۰'}];
 function persistDemo(){localStorage.setItem('farhangianDemoChats',JSON.stringify(chatStore));localStorage.setItem('farhangianDemoMissions',JSON.stringify(missionStore))}
