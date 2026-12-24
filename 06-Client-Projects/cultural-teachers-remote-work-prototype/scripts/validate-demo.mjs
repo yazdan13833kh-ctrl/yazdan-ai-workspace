@@ -29,6 +29,10 @@ const required = [
   'function apiPost(url,data)',
   'src="./icon.svg"',
   'class="auth-mark"',
+  'id="attachmentForm"',
+  'id="attachmentsRows"',
+  'async function loadAttachments()',
+  'async function loadAttachmentReports()',
 ];
 for (const item of required) {
   if (!html.includes(item)) throw new Error(`Missing required UI feature: ${item}`);
@@ -36,7 +40,9 @@ for (const item of required) {
 if (html.includes("media.canva.com")) {
   throw new Error("Brand assets must be served from stable local files, not expiring Canva URLs.");
 }
-if (!server.includes('req.session.save(err=>') || !server.includes('DEMO_CREDENTIALS_RESET_VERSION')) {
+if (!server.includes('req.session.save(err=>') || !server.includes('DEMO_CREDENTIALS_RESET_VERSION') ||
+    !server.includes('app.post("/api/attachments"') || !server.includes('app.get("/api/attachments/:id/preview"') ||
+    !server.includes('mammoth.convertToHtml') || !server.includes('ExcelJS.Workbook')) {
   throw new Error("CSRF session persistence or one-time demo credential recovery is missing.");
 }
 if (html.includes("empNational") || html.includes("demoNationalIds")) {
