@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102a43"><meta name="description" content="پیش‌نمایش آزمایشی سامانه مدیریت دورکاری دانشگاه فرهنگیان"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>سامانه مدیریت دورکاری | دانشگاه فرهنگیان</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
@@ -63,4 +63,5 @@ function buildMissionTargets(){const box=document.getElementById('missionTargets
 document.getElementById('missionForm').addEventListener('submit',e=>{e.preventDefault();const scope=document.getElementById('missionScope').value,selected=[...document.querySelectorAll('#missionTargets input:checked')].map(x=>x.value);if(scope==='selected'&&!selected.length){toast('حداقل یک کارمند را انتخاب کنید.');return}missionStore.unshift({id:'MS-'+Date.now(),title:document.getElementById('missionTitle').value.trim(),description:document.getElementById('missionDescription').value.trim(),due:document.getElementById('missionDue').value,recipients:scope==='all'?demoStaff.map(x=>x.id):selected,scope,created:new Date().toLocaleDateString('fa-IR')});persistDemo();e.target.reset();document.getElementById('missionTargetsWrap').style.display='none';renderMissions();toast('مأموریت در نسخه آزمایشی ابلاغ شد.');});
 function renderMissions(){const a=document.getElementById('presidentMissions'),b=document.getElementById('employeeMissions');if(!a||!b)return;a.innerHTML='';b.innerHTML='';if(!missionStore.length){a.innerHTML='<p class="hint">هنوز مأموریتی صادر نشده است.</p>';b.innerHTML='<p class="hint">فعلاً مأموریتی برای شما ثبت نشده است.</p>';return}missionStore.forEach(m=>{const names=m.recipients.map(id=>demoStaff.find(p=>p.id===id)?.name||'کارمند').join('، ');const card=document.createElement('div');card.className='mission-card';const h=document.createElement('h3');h.textContent=m.title;const p=document.createElement('p');p.textContent=m.description;const meta=document.createElement('div');meta.className='mission-meta';meta.textContent='مهلت: '+m.due+' · مخاطبان: '+names;card.append(h,p,meta);a.appendChild(card);if(m.recipients.includes('m1')){const copy=card.cloneNode(true);b.appendChild(copy)}});if(!b.children.length)b.innerHTML='<p class="hint">مأموریتی برای حساب آزمایشی مریم احمدی صادر نشده است.</p>'}
 renderChatPeople();renderMissions();
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }
 </script></body></html>
