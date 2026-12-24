@@ -8,6 +8,8 @@ import { rateLimit } from "express-rate-limit";
 import crypto from "node:crypto";
 import multer from "multer";
 import ExcelJS from "exceljs";
+import mammoth from "mammoth";
+import sanitizeHtml from "sanitize-html";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +17,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1 }, fileFilter: (_req,file,cb) => cb(null, /\.xlsx$/i.test(file.originalname)) });
+const attachmentUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 }, fileFilter: (_req,file,cb) => cb(null, /\.(pdf|png|jpe?g|webp|xlsx|docx)$/i.test(file.originalname)) });
 const port = Number(process.env.PORT || 3000);
 const required = ["MYSQLHOST","MYSQLUSER","MYSQLPASSWORD","MYSQLDATABASE"];
 for (const key of required) if (!process.env[key]) throw new Error(`Missing required environment variable: ${key}`);
@@ -82,6 +85,9 @@ async function migrate() {
     const schemaSql = schema.split(/\r?\n/).filter(line => !line.trim().startsWith("--")).join("\n");
     const statements = schemaSql.split(";").map(sql => sql.trim()).filter(Boolean);
     for (const sql of statements) await conn.query(sql);
+    const [blobColumn]=await conn.query("SHOW COLUMNS FROM file_attachments LIKE 'file_data'");
+    if(!blobColumn.length) await conn.query("ALTER TABLE file_attachments ADD COLUMN file_data LONGBLOB NULL");
+    await conn.query("ALTER TABLE file_attachments MODIFY scan_status ENUM('pending','validated','clean','blocked','failed') NOT NULL DEFAULT 'pending'");
     const [dobColumn]=await conn.query("SHOW COLUMNS FROM users LIKE 'date_of_birth_ciphertext'");
     if(!dobColumn.length) await conn.query("ALTER TABLE users ADD COLUMN date_of_birth_ciphertext VARBINARY(512) NULL");
     const [rows] = await conn.execute("SELECT id FROM users WHERE username = ? LIMIT 1",["0000"]);
@@ -235,6 +241,50 @@ app.post("/api/reports",auth,requireCsrf,async(req,res)=>{
   const [r]=await db.execute("INSERT INTO work_reports (employee_id,request_id,title,report_date,description,progress_percent,results,notes) VALUES (?,?,?,?,?,?,?,?)",[req.session.user.id,b.requestId||null,String(b.title),b.reportDate,String(b.description),Math.max(0,Math.min(100,Number(b.progressPercent||0))),String(b.results||""),String(b.notes||"")]);
   await audit(req.session.user.id,"report_submitted","work_report",r.insertId);
   res.status(201).json({id:r.insertId});
+});
+function safeFileName(name){return String(name||"attachment").replace(/[\\/\\r\\n\\0]/g,"_").slice(0,180);}
+function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+app.get("/api/attachments",auth,async(req,res)=>{
+  const [rows]=await db.execute(`SELECT f.id,f.original_name,f.mime_type,f.file_size,f.created_at,f.report_id,f.request_id,u.first_name,u.last_name,COALESCE(w.employee_id,r.employee_id) AS owner_id FROM file_attachments f JOIN users u ON u.id=f.uploaded_by LEFT JOIN work_reports w ON w.id=f.report_id LEFT JOIN remote_work_requests r ON r.id=f.request_id ${req.session.user.role==="president"?"":"WHERE COALESCE(w.employee_id,r.employee_id)=?"} ORDER BY f.created_at DESC LIMIT 200`,req.session.user.role==="president"?[]:[req.session.user.id]);
+  res.json({attachments:rows});
+});
+app.post("/api/attachments",auth,requireCsrf,attachmentUpload.single("file"),async(req,res)=>{
+  if(!req.file)return res.status(400).json({error:"یک فایل PDF، Word، Excel یا تصویر معتبر انتخاب کنید."});
+  const reportId=req.body?.reportId?Number(req.body.reportId):null,requestId=req.body?.requestId?Number(req.body.requestId):null;
+  if((reportId?1:0)+(requestId?1:0)!==1)return res.status(400).json({error:"فایل باید دقیقاً به یک گزارش یا درخواست متصل شود."});
+  if(reportId){const [rows]=await db.execute("SELECT employee_id FROM work_reports WHERE id=?",[reportId]);if(!rows.length)return res.status(404).json({error:"گزارش پیدا نشد."});if(req.session.user.role!=="president"&&rows[0].employee_id!==req.session.user.id)return res.status(403).json({error:"فقط می‌توانید به گزارش خود فایل پیوست کنید."});}
+  if(requestId){const [rows]=await db.execute("SELECT employee_id FROM remote_work_requests WHERE id=?",[requestId]);if(!rows.length)return res.status(404).json({error:"درخواست پیدا نشد."});if(req.session.user.role!=="president"&&rows[0].employee_id!==req.session.user.id)return res.status(403).json({error:"فقط می‌توانید به درخواست خود فایل پیوست کنید."});}
+  const ext=path.extname(req.file.originalname).toLowerCase(),buf=req.file.buffer;
+  const signatures={".pdf":buf.subarray(0,5).toString()==="%PDF-", ".png":buf.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])), ".jpg":buf[0]===255&&buf[1]===216&&buf[2]===255, ".jpeg":buf[0]===255&&buf[1]===216&&buf[2]===255, ".webp":buf.subarray(0,4).toString()==="RIFF"&&buf.subarray(8,12).toString()==="WEBP", ".xlsx":buf.subarray(0,4).toString()==="PK\x03\x04", ".docx":buf.subarray(0,4).toString()==="PK\x03\x04"};
+  if(!signatures[ext])return res.status(400).json({error:"محتوای فایل با پسوند آن مطابقت ندارد."});
+  if(ext===".xlsx"){const wb=new ExcelJS.Workbook();await wb.xlsx.load(buf);if(!wb.worksheets.length)return res.status(400).json({error:"فایل Excel معتبر نیست."});}
+  if(ext===".docx"){const doc=await mammoth.extractRawText({buffer:buf});if(!doc.value.trim())return res.status(400).json({error:"فایل Word معتبر یا دارای متن قابل‌خواندن نیست."});}
+  const mime={".pdf":"application/pdf",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".xlsx":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",".docx":"application/vnd.openxmlformats-officedocument.wordprocessingml.document"}[ext];
+  const key=crypto.randomUUID(),hash=crypto.createHash("sha256").update(buf).digest();
+  const [r]=await db.execute("INSERT INTO file_attachments (uploaded_by,request_id,report_id,original_name,storage_key,mime_type,file_size,sha256,scan_status,file_data) VALUES (?,?,?,?,?,?,?,?, 'validated',?)",[req.session.user.id,requestId,reportId,safeFileName(req.file.originalname),key,mime,buf.length,hash,buf]);
+  await audit(req.session.user.id,"attachment_uploaded","file_attachment",r.insertId,{mimeType:mime,size:buf.length});
+  res.status(201).json({id:r.insertId,name:safeFileName(req.file.originalname),size:buf.length});
+});
+app.get("/api/attachments/:id/preview",auth,async(req,res)=>{
+  const [rows]=await db.execute("SELECT f.*,COALESCE(w.employee_id,r.employee_id) AS owner_id FROM file_attachments f LEFT JOIN work_reports w ON w.id=f.report_id LEFT JOIN remote_work_requests r ON r.id=f.request_id WHERE f.id=? LIMIT 1",[Number(req.params.id)]);
+  const f=rows[0];if(!f)return res.status(404).send("فایل پیدا نشد.");
+  if(req.session.user.role!=="president"&&f.owner_id!==req.session.user.id)return res.status(403).send("دسترسی مجاز نیست.");
+  if(!["validated","clean"].includes(f.scan_status)||!f.file_data)return res.status(423).send("فایل هنوز برای پیش‌نمایش آماده نیست.");
+  const buf=Buffer.from(f.file_data),ext=path.extname(f.original_name).toLowerCase();
+  res.set("Cache-Control","private, no-store").set("X-Content-Type-Options","nosniff");
+  if([".pdf",".png",".jpg",".jpeg",".webp"].includes(ext)){res.set("Content-Disposition","inline; filename=\"preview\"").type(f.mime_type).send(buf);return;}
+  if(ext===".xlsx"){
+    const wb=new ExcelJS.Workbook();await wb.xlsx.load(buf);const ws=wb.worksheets[0];let body="";
+    const maxRow=Math.min(ws.rowCount,100),maxCol=Math.min(ws.columnCount,20);
+    for(let r=1;r<=maxRow;r++){body+="<tr>";for(let c=1;c<=maxCol;c++)body+="<td>"+escapeHtml(ws.getRow(r).getCell(c).text)+"</td>";body+="</tr>";}
+    res.type("html").send("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>پیش‌نمایش Excel</title><style>body{font-family:Tahoma,sans-serif;padding:16px;background:#f4f7f9}table{border-collapse:collapse;background:white;width:100%;font-size:13px}td{border:1px solid #dce5eb;padding:8px;white-space:pre-wrap}</style><h3>"+escapeHtml(f.original_name)+"</h3><p>نمایش حداکثر ۱۰۰ ردیف و ۲۰ ستون نخست</p><table>"+body+"</table></html>");return;
+  }
+  if(ext===".docx"){
+    const result=await mammoth.convertToHtml({buffer:buf});
+    const clean=sanitizeHtml(result.value,{allowedTags:["p","h1","h2","h3","h4","strong","em","u","ol","ul","li","table","thead","tbody","tr","td","th","br","blockquote"],allowedAttributes:{},disallowedTagsMode:"discard"});
+    res.type("html").send("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>پیش‌نمایش Word</title><style>body{font-family:Tahoma,sans-serif;line-height:2;padding:24px;max-width:1000px;margin:auto;color:#172b3a}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccd8df;padding:8px}</style><h3>"+escapeHtml(f.original_name)+"</h3>"+clean+"</html>");return;
+  }
+  res.status(415).send("پیش‌نمایش این نوع فایل پشتیبانی نمی‌شود.");
 });
 app.get("/api/missions",auth,async(req,res)=>{
   const [rows]=await db.execute(req.session.user.role==="president"
