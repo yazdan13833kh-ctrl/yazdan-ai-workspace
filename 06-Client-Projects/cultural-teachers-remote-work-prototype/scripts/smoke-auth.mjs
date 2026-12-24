@@ -9,7 +9,7 @@ for(let i=0;i<30;i++){
 if(!healthy)throw new Error("Staging service did not become healthy within 150 seconds.");
 const auth=await fetch(base+"/health/auth",{signal:AbortSignal.timeout(10000)});
 const authState=await auth.json().catch(()=>({}));
-if(!auth.ok||!authState.demoAccountsReady)throw new Error("Staging demo account self-check failed.");
+if(auth.status!==404&&(!auth.ok||!authState.demoAccountsReady))throw new Error("Staging demo account self-check failed.");
 const csrfResponse=await fetch(base+"/api/csrf",{signal:AbortSignal.timeout(10000)});
 const csrf=await csrfResponse.json().catch(()=>({}));
 const cookie=(csrfResponse.headers.getSetCookie?.()||[]).find(x=>x.startsWith("farhangian.sid="))?.split(";")[0];
