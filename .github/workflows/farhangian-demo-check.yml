@@ -1,0 +1,25 @@
+name: Farhangian demo validation
+
+on:
+  push:
+    branches:
+      - prototype/university-remote-work
+  pull_request:
+    branches:
+      - prototype/university-remote-work
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 06-Client-Projects/cultural-teachers-remote-work-prototype
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate demo
+        run: node scripts/validate-demo.mjs
