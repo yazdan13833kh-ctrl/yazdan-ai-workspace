@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1 }, fileFilter: (_req,file,cb) => cb(null, /\\.xlsx$/i.test(file.originalname)) });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1 }, fileFilter: (_req,file,cb) => cb(null, /\.xlsx$/i.test(file.originalname)) });
 const port = Number(process.env.PORT || 3000);
 const required = ["MYSQLHOST","MYSQLUSER","MYSQLPASSWORD","MYSQLDATABASE"];
 for (const key of required) if (!process.env[key]) throw new Error(`Missing required environment variable: ${key}`);
