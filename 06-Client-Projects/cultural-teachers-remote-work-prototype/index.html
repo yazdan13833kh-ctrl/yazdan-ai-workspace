@@ -187,6 +187,8 @@ function fillPreviewRows(){
  set('statEmployees','۲۴');set('statPending','۳');set('statApproved','۱۸');set('statReports','۵');
  set('myReqCount','۳');set('myPendingCount','۱');set('myApprovedCount','۲');set('myReportsCount','۴');
  set('reportTotalRequests','۲۱');set('reportApprovedRequests','۱۸');set('reportTotalReports','۳۶');set('reportEmployees','۲۴');
+ const presidentLatest=document.getElementById('presidentLatestRequests');if(presidentLatest)presidentLatest.innerHTML='<div class="item"><span><b>مریم احمدی</b><small>آموزش · فعالیت آموزشی · ۱۴۰۵/۱۰/۰۲</small></span><span class="pill">در انتظار بررسی</span></div><div class="item"><span><b>علی رضایی</b><small>فناوری · مستندسازی سامانه · ۱۴۰۵/۱۰/۰۱</small></span><span class="pill ok">تأییدشده</span></div>';
+ const employeeLatest=document.getElementById('employeeLatestRequests');if(employeeLatest)employeeLatest.innerHTML='<div class="item"><span><b>فعالیت آموزشی</b><small>۱۴۰۵/۱۰/۰۲ تا ۱۴۰۵/۱۰/۰۴</small></span><span class="pill">در انتظار بررسی</span></div><div class="item"><span><b>مستندسازی</b><small>۱۴۰۵/۰۹/۲۸ تا ۱۴۰۵/۰۹/۳۰</small></span><span class="pill ok">تأییدشده</span></div>';
  const requestRows=document.getElementById('requestRows');requestRows.innerHTML='';
  [['مریم احمدی','آموزش','۱۴۰۵/۱۰/۰۲ تا ۱۴۰۵/۱۰/۰۴','تهیه محتوای آموزشی و ارزیابی','در انتظار بررسی'],['علی رضایی','فناوری','۱۴۰۵/۱۰/۰۱ تا ۱۴۰۵/۱۰/۰۲','به‌روزرسانی سامانه و مستندسازی','تأییدشده'],['سارا محمدی','اداری','۱۴۰۵/۰۹/۲۸ تا ۱۴۰۵/۰۹/۳۰','تنظیم و کنترل پرونده‌ها','نیازمند اصلاح']].forEach(row=>{const tr=document.createElement('tr');row.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===4){const p=document.createElement('span');p.className='pill '+(v==='تأییدشده'?'ok':'');p.textContent=v;td.textContent='';td.appendChild(p)}tr.appendChild(td)});const action=document.createElement('td');action.textContent='فقط نمایشی';tr.appendChild(action);requestRows.appendChild(tr)});
  const staff=document.getElementById('staffRows');if(staff&&!staff.children.length)staff.innerHTML='<tr><td>مریم احمدی</td><td>EMP1001</td><td>آموزش</td><td>کارشناس آموزش</td><td><span class="pill ok">فعال</span></td></tr>';
@@ -207,8 +209,7 @@ function startReviewMode(){
  document.querySelectorAll('button').forEach(b=>{if(b.matches('[data-page],#menuToggle,[data-preview-role]')||b.getAttribute('onclick')?.includes('showPage('))return;b.disabled=true});
  document.querySelectorAll('a').forEach(a=>{a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.style.opacity='.55'});
  document.querySelectorAll('input,select,textarea').forEach(el=>el.disabled=true);
- document.getElementById('logoutButton').textContent='خروج از بازبینی';document.getElementById('logoutButton').disabled=false;
- document.getElementById('logoutButton').onclick=()=>{window.location.href=window.location.pathname};
+ const oldLogout=document.getElementById('logoutButton');const cleanLogout=oldLogout.cloneNode(true);oldLogout.replaceWith(cleanLogout);cleanLogout.textContent='خروج از بازبینی';cleanLogout.disabled=false;cleanLogout.addEventListener('click',()=>{window.location.href=window.location.pathname});
  document.querySelectorAll('[data-preview-role]').forEach(b=>b.addEventListener('click',()=>{fillPreviewRows();setRole(null,b.dataset.previewRole)}));
  showPage('dashboard');
 }
