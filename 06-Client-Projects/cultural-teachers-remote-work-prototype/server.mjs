@@ -59,10 +59,10 @@ async function migrate() {
   const schema = await fs.readFile(path.join(__dirname,"database","schema.mysql.sql"),"utf8");
   const conn = await db.getConnection();
   try {
-    for (const statement of schema.split(";").map(x=>x.trim()).filter(x=>x && !x.startsWith("--"))) {
-      const sql = statement.split("\n").filter(line=>!line.trim().startsWith("--")).join("\n").trim();
-      if (sql) await conn.query(sql);
-    }
+    // Strip comment lines before splitting: SQL comments may themselves contain semicolons.
+    const schemaSql = schema.split(/\r?\n/).filter(line => !line.trim().startsWith("--")).join("\n");
+    const statements = schemaSql.split(";").map(sql => sql.trim()).filter(Boolean);
+    for (const sql of statements) await conn.query(sql);
     const [rows] = await conn.execute("SELECT id FROM users WHERE username = ? LIMIT 1",["0000"]);
     if (!rows.length) {
       const passwordHash = await argon2.hash(process.env.ADMIN_INITIAL_PASSWORD || "0000",{type:argon2.argon2id});
