@@ -51,7 +51,7 @@ if (html.includes("localStorage")) {
 if (html.includes("media.canva.com")) {
   throw new Error("Brand assets must be served from stable local files, not expiring Canva URLs.");
 }
-if (!server.includes('req.session.save(err=>') || !server.includes('DEMO_CREDENTIALS_RESET_VERSION') ||
+if (!server.includes('req.session.save(err=>') || !server.includes('DEMO_CREDENTIALS_RESET_VERSION') || !server.includes('app.get("/health/auth"') ||
     !server.includes('app.post("/api/attachments"') || !server.includes('app.get("/api/attachments/:id/preview"') ||
     !server.includes('mammoth.convertToHtml') || !server.includes('ExcelJS.Workbook') ||
     !server.includes('Demo account self-check:') || !server.includes('50*1024*1024') || !server.includes('350*1024*1024') || !server.includes('app.get("/api/exports/"+kind+".xlsx"') ||
