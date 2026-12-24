@@ -37,6 +37,8 @@ const required = [
   'id="attachmentsRows"',
   'async function loadAttachments()',
   'async function loadAttachmentReports()',
+  'async function loadApiMissions()',
+  'بازنشانی رمز',
   '/api/exports/reports.xlsx',
   '/api/exports/requests.xlsx'
 ];
@@ -50,7 +52,8 @@ if (!server.includes('req.session.save(err=>') || !server.includes('DEMO_CREDENT
     !server.includes('app.post("/api/attachments"') || !server.includes('app.get("/api/attachments/:id/preview"') ||
     !server.includes('mammoth.convertToHtml') || !server.includes('ExcelJS.Workbook') ||
     !server.includes('Demo account self-check:') || !server.includes('app.get("/api/exports/"+kind+".xlsx"') ||
-    !server.includes('app.get("/api/exports/"+kind+"/print"') || !server.includes('app.get("/api/dashboard/summary"') || !packageJson.dependencies.mammoth || !packageJson.dependencies["sanitize-html"]) {
+    !server.includes('app.get("/api/exports/"+kind+"/print"') || !server.includes('app.get("/api/dashboard/summary"') || !server.includes('app.post("/api/missions/:id/progress"') ||
+    !server.includes('app.post("/api/users/:id/status"') || !server.includes('app.post("/api/users/:id/reset-password"') || !packageJson.dependencies.mammoth || !packageJson.dependencies["sanitize-html"]) {
   throw new Error("CSRF session persistence or one-time demo credential recovery is missing.");
 }
 if (html.includes("empNational") || html.includes("demoNationalIds")) {
