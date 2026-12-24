@@ -6,12 +6,15 @@ import mysql from "mysql2/promise";
 import argon2 from "argon2";
 import { rateLimit } from "express-rate-limit";
 import crypto from "node:crypto";
+import multer from "multer";
+import ExcelJS from "exceljs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1 }, fileFilter: (_req,file,cb) => cb(null, /\\.xlsx$/i.test(file.originalname)) });
 const port = Number(process.env.PORT || 3000);
 const required = ["MYSQLHOST","MYSQLUSER","MYSQLPASSWORD","MYSQLDATABASE"];
 for (const key of required) if (!process.env[key]) throw new Error(`Missing required environment variable: ${key}`);
@@ -127,6 +130,36 @@ app.post("/api/users",auth,president,requireCsrf,async(req,res)=>{
     await audit(req.session.user.id,"employee_created","user",r.insertId,{username});
     res.status(201).json({id:r.insertId,username,mustChangePassword:true});
   } catch(e) { if(e.code==="ER_DUP_ENTRY")return res.status(409).json({error:"این نام کاربری قبلاً ثبت شده است."}); throw e; }
+});
+app.post("/api/users/import",auth,president,requireCsrf,upload.single("file"),async(req,res)=>{
+  if(!req.file) return res.status(400).json({error:"فایل Excel با پسوند .xlsx انتخاب کنید."});
+  const workbook=new ExcelJS.Workbook();
+  await workbook.xlsx.load(req.file.buffer);
+  const sheet=workbook.worksheets[0];
+  if(!sheet || sheet.rowCount<2) return res.status(400).json({error:"فایل خالی است یا ردیف داده ندارد."});
+  const headers={};
+  sheet.getRow(1).eachCell((cell,col)=>{headers[String(cell.value||"").trim().toLowerCase()]=col;});
+  const requiredHeaders=["username","firstname","lastname"];
+  if(requiredHeaders.some(h=>!headers[h])) return res.status(400).json({error:"ستون‌های الزامی فایل: username, firstName, lastName"});
+  const initialHash=await argon2.hash("0000",{type:argon2.argon2id});
+  const conn=await db.getConnection();let created=0,skipped=0;const errors=[];
+  try{
+    await conn.beginTransaction();
+    for(let n=2;n<=sheet.rowCount;n++){
+      const row=sheet.getRow(n);
+      const value=(key)=>headers[key]?String(row.getCell(headers[key]).text||"").trim():"";
+      const username=value("username"),firstName=value("firstname"),lastName=value("lastname"),jobTitle=value("jobtitle"),unitName=value("unit");
+      if(!username&&!firstName&&!lastName)continue;
+      if(!/^[A-Za-z0-9_-]{4,80}$/.test(username)||!firstName||!lastName){skipped++;errors.push("ردیف "+n+": نام کاربری یا نام و نام خانوادگی نامعتبر");continue;}
+      let unitId=null;
+      if(unitName){const [units]=await conn.execute("SELECT id FROM organizational_units WHERE name=? LIMIT 1",[unitName]);if(units.length)unitId=units[0].id;else{const [u]=await conn.execute("INSERT INTO organizational_units(name) VALUES (?)",[unitName]);unitId=u.insertId;}}
+      try{await conn.execute("INSERT INTO users (unit_id,username,password_hash,role,first_name,last_name,job_title,account_status,must_change_password,created_by) VALUES (?,?,?,'employee',?,?,?,'active',1,?)",[unitId,username,initialHash,firstName,lastName,jobTitle,req.session.user.id]);created++;}
+      catch(e){if(e.code==="ER_DUP_ENTRY"){skipped++;errors.push("ردیف "+n+": نام کاربری تکراری");}else throw e;}
+    }
+    await conn.commit();
+  }catch(e){await conn.rollback();throw e;}finally{conn.release();}
+  await audit(req.session.user.id,"employees_bulk_imported","user",null,{created,skipped});
+  res.json({created,skipped,errors:errors.slice(0,30),initialPassword:"0000",mustChangePassword:true});
 });
 app.get("/api/requests",auth,async(req,res)=>{
   const isPresident=req.session.user.role==="president";
