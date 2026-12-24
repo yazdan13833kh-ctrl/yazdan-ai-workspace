@@ -170,12 +170,12 @@ app.post("/api/users/import",auth,president,requireCsrf,upload.single("file"),as
     for(let n=2;n<=sheet.rowCount;n++){
       const row=sheet.getRow(n);
       const value=(key)=>headers[key]?String(row.getCell(headers[key]).text||"").trim():"";
-      const username=value("username"),firstName=value("firstname"),lastName=value("lastname"),jobTitle=value("jobtitle"),unitName=value("unit");
+      const username=value("username"),firstName=value("firstname"),lastName=value("lastname"),jobTitle=value("jobtitle"),unitName=value("unit"),phone=value("phone"),birthDate=value("dateofbirth");
       if(!username&&!firstName&&!lastName)continue;
       if(!/^[A-Za-z0-9_-]{4,80}$/.test(username)||!firstName||!lastName){skipped++;errors.push("ردیف "+n+": نام کاربری یا نام و نام خانوادگی نامعتبر");continue;}
       let unitId=null;
       if(unitName){const [units]=await conn.execute("SELECT id FROM organizational_units WHERE name=? LIMIT 1",[unitName]);if(units.length)unitId=units[0].id;else{const [u]=await conn.execute("INSERT INTO organizational_units(name) VALUES (?)",[unitName]);unitId=u.insertId;}}
-      try{await conn.execute("INSERT INTO users (unit_id,username,password_hash,role,first_name,last_name,job_title,account_status,must_change_password,created_by) VALUES (?,?,?,'employee',?,?,?,'active',1,?)",[unitId,username,initialHash,firstName,lastName,jobTitle,req.session.user.id]);created++;}
+      try{const phoneCipher=phone?encryptPii(phone):null,dobCipher=birthDate?encryptPii(birthDate):null;await conn.execute("INSERT INTO users (unit_id,username,password_hash,role,first_name,last_name,job_title,phone_ciphertext,date_of_birth_ciphertext,account_status,must_change_password,created_by) VALUES (?,?,?,'employee',?,?,?,?,?,'active',1,?)",[unitId,username,initialHash,firstName,lastName,jobTitle,phoneCipher,dobCipher,req.session.user.id]);created++;}
       catch(e){if(e.code==="ER_DUP_ENTRY"){skipped++;errors.push("ردیف "+n+": نام کاربری تکراری");}else throw e;}
     }
     await conn.commit();
