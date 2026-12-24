@@ -195,3 +195,9 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 -- 5. Enforce authorization on every query; employees may access only their own rows and conversations.
 -- 6. Validate file size/type, malware-scan uploads, and serve files only through short-lived authorized URLs.
 -- 7. Write immutable audit events for approvals, rejections, account changes, and sensitive file access.
+
+CREATE TABLE IF NOT EXISTS app_settings (
+  setting_key VARCHAR(120) NOT NULL PRIMARY KEY,
+  setting_value VARCHAR(255) NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
