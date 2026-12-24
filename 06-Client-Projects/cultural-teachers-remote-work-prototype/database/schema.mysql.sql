@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS users (
   national_id_hmac BINARY(32) NULL,
   job_title VARCHAR(160) NULL,
   phone_ciphertext VARBINARY(512) NULL,
+  date_of_birth_ciphertext VARBINARY(512) NULL,
   account_status ENUM('invited','active','suspended','disabled') NOT NULL DEFAULT 'invited',
   must_change_password BOOLEAN NOT NULL DEFAULT TRUE,
   failed_login_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
