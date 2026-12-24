@@ -23,3 +23,7 @@ jobs:
           node-version: 22
       - name: Validate demo
         run: npm run check
+      - name: Verify live staging health and CSRF session
+        env:
+          STAGING_BASE_URL: https://farhangian-remote-work-api-staging.up.railway.app
+        run: node scripts/smoke-auth.mjs
