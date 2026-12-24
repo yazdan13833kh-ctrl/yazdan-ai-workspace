@@ -10,8 +10,13 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#f2f6f8",
-  "theme_color": "#102a43",
+  "theme_color": "#1b3f94",
   "icons": [
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }
