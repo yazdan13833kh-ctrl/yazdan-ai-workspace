@@ -10,6 +10,7 @@ import multer from "multer";
 import ExcelJS from "exceljs";
 import mammoth from "mammoth";
 import sanitizeHtml from "sanitize-html";
+import net from "node:net";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -292,6 +293,34 @@ app.post("/api/reports",auth,requireCsrf,async(req,res)=>{
   await audit(req.session.user.id,"report_submitted","work_report",r.insertId);
   res.status(201).json({id:r.insertId});
 });
+async function scanAttachmentWithClamAV(buffer){
+  const host=process.env.CLAMAV_HOST;
+  if(!host){
+    if(process.env.REQUIRE_ANTIVIRUS_SCAN==="true")throw Object.assign(new Error("اسکنر ضدبدافزار در محیط سرور تنظیم نشده است."),{status:503});
+    return "validated";
+  }
+  return new Promise((resolve,reject)=>{
+    const socket=net.createConnection({host,port:Number(process.env.CLAMAV_PORT||3310)});
+    let response="",settled=false;
+    const finish=(err,status)=>{if(settled)return;settled=true;socket.destroy();err?reject(err):resolve(status);};
+    socket.setTimeout(15000,()=>finish(Object.assign(new Error("مهلت پاسخ اسکنر ضدبدافزار تمام شد."),{status:503})));
+    socket.on("error",err=>finish(Object.assign(new Error("اتصال به اسکنر ضدبدافزار برقرار نشد."),{status:503})));
+    socket.on("data",chunk=>{
+      response+=chunk.toString("utf8");
+      if(response.includes("FOUND"))finish(null,"blocked");
+      else if(response.includes("OK"))finish(null,"clean");
+      else if(response.includes("ERROR"))finish(Object.assign(new Error("اسکنر ضدبدافزار خطا برگرداند."),{status:503}));
+    });
+    socket.on("connect",()=>{
+      socket.write(Buffer.from("INSTREAM\\0","binary"));
+      for(let offset=0;offset<buffer.length;offset+=64*1024){
+        const part=buffer.subarray(offset,Math.min(offset+64*1024,buffer.length));
+        const size=Buffer.alloc(4);size.writeUInt32BE(part.length,0);socket.write(size);socket.write(part);
+      }
+      socket.write(Buffer.alloc(4));
+    });
+  });
+}
 function safeFileName(name){return String(name||"attachment").replace(/[\\/\\r\\n\\0]/g,"_").slice(0,180);}
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 async function makeExportRows(kind){
@@ -332,6 +361,9 @@ app.post("/api/attachments",auth,requireCsrf,attachmentUpload.single("file"),asy
   if(!signatures[ext])return res.status(400).json({error:"محتوای فایل با پسوند آن مطابقت ندارد."});
   if(ext===".xlsx"){const wb=new ExcelJS.Workbook();await wb.xlsx.load(buf);if(!wb.worksheets.length)return res.status(400).json({error:"فایل Excel معتبر نیست."});}
   if(ext===".docx"){const doc=await mammoth.extractRawText({buffer:buf});if(!doc.value.trim())return res.status(400).json({error:"فایل Word معتبر یا دارای متن قابل‌خواندن نیست."});}
+  let scanStatus;
+  try{scanStatus=await scanAttachmentWithClamAV(buf);}catch(e){return res.status(e.status||503).json({error:e.message||"اسکن فایل انجام نشد."});}
+  if(scanStatus==="blocked")return res.status(422).json({error:"فایل به‌عنوان محتوای مشکوک شناسایی شد و ذخیره نشد."});
   const [[userUsage],[allUsage]]=await Promise.all([
     db.execute("SELECT COALESCE(SUM(file_size),0) AS used FROM file_attachments WHERE uploaded_by=?",[req.session.user.id]),
     db.execute("SELECT COALESCE(SUM(file_size),0) AS used FROM file_attachments")
@@ -340,7 +372,7 @@ app.post("/api/attachments",auth,requireCsrf,attachmentUpload.single("file"),asy
   if(Number(allUsage[0].used)+buf.length>350*1024*1024)return res.status(507).json({error:"ظرفیت ذخیره‌سازی آزمایشی تکمیل شده است."});
   const mime={".pdf":"application/pdf",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".xlsx":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",".docx":"application/vnd.openxmlformats-officedocument.wordprocessingml.document"}[ext];
   const key=crypto.randomUUID(),hash=crypto.createHash("sha256").update(buf).digest();
-  const [r]=await db.execute("INSERT INTO file_attachments (uploaded_by,request_id,report_id,original_name,storage_key,mime_type,file_size,sha256,scan_status,file_data) VALUES (?,?,?,?,?,?,?,?, 'validated',?)",[req.session.user.id,requestId,reportId,safeFileName(req.file.originalname),key,mime,buf.length,hash,buf]);
+  const [r]=await db.execute("INSERT INTO file_attachments (uploaded_by,request_id,report_id,original_name,storage_key,mime_type,file_size,sha256,scan_status,file_data) VALUES (?,?,?,?,?,?,?,?, ?,?)",[req.session.user.id,requestId,reportId,safeFileName(req.file.originalname),key,mime,buf.length,hash,scanStatus,buf]);
   await audit(req.session.user.id,"attachment_uploaded","file_attachment",r.insertId,{mimeType:mime,size:buf.length});
   res.status(201).json({id:r.insertId,name:safeFileName(req.file.originalname),size:buf.length});
 });
