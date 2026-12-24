@@ -10,6 +10,8 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifes
 const worker = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const server = fs.readFileSync(path.join(root, "server.mjs"), "utf8");
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+const backupScript = fs.readFileSync(path.join(root, "backup.sh"), "utf8");
+const restoreScript = fs.readFileSync(path.join(root, "restore.sh"), "utf8");
 
 const required = [
   'lang="fa" dir="rtl"',
@@ -61,6 +63,11 @@ if (!server.includes('req.session.save(err=>') || !server.includes('DEMO_CREDENT
 }
 if (html.includes("empNational") || html.includes("demoNationalIds")) {
   throw new Error("Demo must not collect or retain national ID values.");
+}
+execFileSync("bash", ["-n", path.join(root, "backup.sh")]);
+execFileSync("bash", ["-n", path.join(root, "restore.sh")]);
+if (!backupScript.includes("openssl enc -aes-256-cbc") || !backupScript.includes("HMAC") && !backupScript.includes("hmac") || !restoreScript.includes("Backup HMAC verification failed")) {
+  throw new Error("Encrypted backup/restore scripts are incomplete.");
 }
 if (manifest.display !== "standalone" || manifest.lang !== "fa" || manifest.dir !== "rtl") {
   throw new Error("PWA manifest metadata is incomplete.");
