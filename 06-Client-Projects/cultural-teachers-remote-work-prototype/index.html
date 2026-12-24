@@ -36,6 +36,30 @@
 
 .attachment-frame{width:100%;height:560px;border:0;background:#fff;border-radius:10px}.file-preview{min-height:280px}
 @media(max-width:700px){.attachment-frame{height:420px}}
+
+
+/* طرح اول: هویت رسمی و دانشگاهی، با تأکید بر آبی سازمانی و فیروزه‌ای */
+:root{--navy:#173b78;--blue:#2457a6;--cyan:#39a6b4;--ink:#1d2e43;--muted:#6c7d91;--bg:#f3f6fa;--line:#dce5ee;--gold:#c5a15a;--shadow:0 12px 30px #18365b0c}
+body{background:var(--bg);color:var(--ink)}
+.side{background:radial-gradient(circle at 12% 0%,#28617a 0,transparent 34%),linear-gradient(160deg,#10284c 0%,#173b78 62%,#14546a 100%);border-left:3px solid var(--gold)}
+.brand{border-bottom:1px solid #ffffff35;padding-bottom:22px}
+.brand .seal{border:2px solid #d9c28d;box-shadow:0 5px 16px #071a3040}
+.nav button.active,.nav button:hover{background:linear-gradient(90deg,#35c5c82b,#ffffff12);box-shadow:inset -3px 0 var(--gold)}
+.top{height:80px;border-bottom:2px solid #d7c18f;background:#fff}
+.topcopy b{color:var(--navy);letter-spacing:-.2px}
+.content{max-width:1540px;padding:30px clamp(16px,3vw,38px)}
+.heading h1{color:var(--navy);font-weight:800}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.card h3{color:#203c62}
+.btn{background:linear-gradient(115deg,#173b78,#2457a6);box-shadow:0 6px 16px #173b7820}
+.btn.light{background:#edf3f8;color:var(--navy);border:1px solid #dce6ef;box-shadow:none}
+.demo-alert{border-color:#d9c58f;background:#fffaf0;color:#65501e}
+.auth-gate{background:radial-gradient(circle at 15% 20%,#39a6b433,transparent 28%),radial-gradient(circle at 90% 85%,#c5a15a25,transparent 30%),linear-gradient(145deg,#10284c 0%,#173b78 58%,#246b91 100%)}
+.auth-card{background:#fff;box-shadow:0 24px 70px #071a3040;border:1px solid #d7c18f}
+.auth-brand .auth-mark{border:1px solid #d9c58f;background:#f4f7fa}
+.auth-card h1{color:var(--navy)}
+.stats .card:after{background:#39a6b410}
+@media(max-width:700px){.content{padding:18px 13px}.top{height:70px}}
 </style>
 </head>
 <body>
@@ -44,7 +68,7 @@
 <nav class="nav"><button class="active" data-page="dashboard" data-roles="president,employee">▦　داشبورد</button><button data-page="requests" data-roles="president">▤　درخواست‌های دورکاری</button><button data-page="staff" data-roles="president">♙　مدیریت کارکنان</button><button data-page="outputs" data-roles="president,employee">▣　خروجی فعالیت‌ها</button><button data-page="reports" data-roles="president">▥　گزارش‌های مدیریتی</button><button data-page="new" data-roles="president,employee">＋　ثبت درخواست جدید</button><button data-page="quality" data-roles="president">✧　کنترل کیفیت و پیشنهادها</button><button data-page="messages" data-roles="president,employee">✉　گفت‌وگوها</button><button data-page="missions" data-roles="president,employee">⚑　مأموریت‌ها</button><button data-page="myhistory" data-roles="employee" style="display:none">◷　سوابق شخصی من</button></nav>
 <div class="side-note">محیط نمایشی و آزمایشی<br>تمام اطلاعات این نسخه ساختگی است و به هیچ پرونده واقعی کارکنان متصل نیست.</div></aside>
 <main class="main"><header class="top"><div class="topstart"><button class="menu-toggle" aria-label="باز کردن منوی اصلی" aria-expanded="false" id="menuToggle" type="button">☰</button><img class="top-logo" src="./icon.svg" alt="نشان گرافیکی سامانه دورکاری"><div class="topcopy"><b id="topTitle">داشبورد مدیریتی</b><small>مدیریت هوشمند فرایند دورکاری</small></div></div><div class="user"><div class="avatar">م</div><div><b>کاربر آزمایشی</b><small>حساب آزمایشی</small></div><button class="btn light" id="logoutButton" type="button" style="padding:7px 10px;font-size:10px">خروج</button></div></header>
-<div class="content"><div class="demo-alert" role="note" aria-label="هشدار نسخه آزمایشی"><span class="demo-mark">⚠</span><div><b>نسخه آزمایشی رابط کاربری — فاقد ورود و ذخیره‌سازی مرکزی</b>اطلاعات این صفحه ساختگی است. انتخاب نقش فقط برای مشاهده دو پنل انجام می‌شود و احراز هویت واقعی نیست. اطلاعات کارکنان واقعی، کد ملی، رمز عبور یا فایل محرمانه وارد نکنید.</div></div>
+<div class="content"><div class="demo-alert" role="note" aria-label="هشدار نسخه آزمایشی"><span class="demo-mark">⚠</span><div><b>محیط آزمایشی متصل به احراز هویت و پایگاه داده</b>ورود کاربران و عملیات اصلی از طریق حساب‌های آزمایشی و پایگاه داده محیط استانبانه انجام می‌شود. برخی بخش‌ها هنوز در مرحله بازبینی هستند؛ لطفاً فقط از اطلاعات ساختگی استفاده کنید و اطلاعات واقعی یا محرمانه وارد نکنید.</div></div>
 <section class="section show" id="dashboard"><div class="heading"><div><div class="eyebrow">نمای کلی سازمان</div><h1 id="dashboardTitle">داشبورد مدیریتی</h1><p><span id="roleCaption">نمای جامع دانشگاه؛ مناسب رئیس دانشگاه و مدیران ارشد</span></p></div><button class="btn" onclick="showPage('new')">＋ ثبت درخواست دورکاری</button></div>
 <div id="presidentDashboard">
 <div class="stats">
