@@ -91,53 +91,40 @@ async function migrate() {
     await conn.query("ALTER TABLE file_attachments MODIFY scan_status ENUM('pending','validated','clean','blocked','failed') NOT NULL DEFAULT 'pending'");
     const [dobColumn]=await conn.query("SHOW COLUMNS FROM users LIKE 'date_of_birth_ciphertext'");
     if(!dobColumn.length) await conn.query("ALTER TABLE users ADD COLUMN date_of_birth_ciphertext VARBINARY(512) NULL");
-    const [rows] = await conn.execute("SELECT id FROM users WHERE username = ? LIMIT 1",["0000"]);
-    if (!rows.length) {
-      const passwordHash = await argon2.hash(process.env.ADMIN_INITIAL_PASSWORD || "0000",{type:argon2.argon2id});
-      await conn.execute("INSERT INTO users (username,password_hash,role,first_name,last_name,account_status,must_change_password) VALUES (?,?,?,?,?,'active',1)",["0000",passwordHash,"president","مدیر","آزمایشی"]);
+    const [presidents]=await conn.execute("SELECT id FROM users WHERE role='president' ORDER BY id LIMIT 1");
+    if(!presidents.length){
+      const adminUsername=String(process.env.ADMIN_USERNAME||"president-admin").trim();
+      const adminPassword=String(process.env.ADMIN_INITIAL_PASSWORD||"");
+      if(!/^[A-Za-z0-9_-]{4,80}$/.test(adminUsername)||adminPassword.length<12||adminPassword.length>256)throw new Error("Set ADMIN_USERNAME and a unique ADMIN_INITIAL_PASSWORD (at least 12 characters) before creating the first president account.");
+      const passwordHash=await argon2.hash(adminPassword,{type:argon2.argon2id});
+      await conn.execute("INSERT INTO users (username,password_hash,role,first_name,last_name,account_status,must_change_password) VALUES (?,?, 'president',?,?, 'active',1)",[adminUsername,passwordHash,"رئیس","دانشگاه"]);
     }
-    // One-time staging credential reset, keyed by a version stored in the DB.
-    // This only targets the five synthetic demo usernames and never touches real staff.
-    const resetVersion=process.env.DEMO_CREDENTIALS_RESET_VERSION;
-    if(resetVersion){
-      await conn.query("CREATE TABLE IF NOT EXISTS app_settings (setting_key VARCHAR(120) NOT NULL PRIMARY KEY, setting_value VARCHAR(255) NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-      const [markers]=await conn.execute("SELECT setting_value FROM app_settings WHERE setting_key='demo_credentials_reset_version' LIMIT 1");
-      if(!markers.length || markers[0].setting_value!==resetVersion){
-        const resetHash=await argon2.hash("0000",{type:argon2.argon2id});
-        await conn.execute("UPDATE users SET password_hash=?,failed_login_count=0,locked_until=NULL,must_change_password=1 WHERE username IN ('EMP1001','EMP1002','EMP1003','EMP1004')",[resetHash]);
-        await conn.execute("INSERT INTO app_settings(setting_key,setting_value) VALUES('demo_credentials_reset_version',?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)",[resetVersion]);
+    await conn.query("CREATE TABLE IF NOT EXISTS app_settings (setting_key VARCHAR(120) NOT NULL PRIMARY KEY, setting_value VARCHAR(255) NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    const hardeningVersion="no-default-demo-passwords-v1";
+    const [hardeningMarkers]=await conn.execute("SELECT setting_value FROM app_settings WHERE setting_key='demo_password_hardening' LIMIT 1");
+    if(!hardeningMarkers.length||hardeningMarkers[0].setting_value!==hardeningVersion){
+      const [legacyDemoUsers]=await conn.execute("SELECT id FROM users WHERE username IN ('EMP1001','EMP1002','EMP1003','EMP1004') AND created_by IS NULL");
+      for(const employee of legacyDemoUsers){
+        const oneTimeRandomPassword=crypto.randomBytes(48).toString("base64url");
+        const passwordHash=await argon2.hash(oneTimeRandomPassword,{type:argon2.argon2id});
+        await conn.execute("UPDATE users SET password_hash=?,must_change_password=1,failed_login_count=0,locked_until=NULL WHERE id=?",[passwordHash,employee.id]);
       }
+      await conn.execute("INSERT INTO app_settings(setting_key,setting_value) VALUES('demo_password_hardening',?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)",[hardeningVersion]);
     }
-    const [presidentRows]=await conn.execute("SELECT id,username,password_hash,account_status,locked_until FROM users WHERE role='president' ORDER BY id LIMIT 1");
-    const [demoRows]=await conn.execute("SELECT username,password_hash,account_status,locked_until,must_change_password FROM users WHERE username IN ('EMP1001','EMP1002','EMP1003','EMP1004')");
+    const [presidentRows]=await conn.execute("SELECT password_hash,account_status,locked_until FROM users WHERE role='president' ORDER BY id LIMIT 1");
+    const [employeeCountRows]=await conn.execute("SELECT COUNT(*) AS n FROM users WHERE role='employee' AND account_status='active'");
     const presidentReady=presidentRows.length===1&&!!presidentRows[0].password_hash&&presidentRows[0].account_status==="active"&&(!presidentRows[0].locked_until||new Date(presidentRows[0].locked_until)<=new Date());
-    const demoChecks=await Promise.all(demoRows.map(async u=>({username:u.username,active:u.account_status==="active",passwordReady:await argon2.verify(u.password_hash,"0000").catch(()=>false),unlocked:!u.locked_until||new Date(u.locked_until)<=new Date(),mustChange:!!u.must_change_password})));
-    console.log("Account self-check:",JSON.stringify({presidentReady,employeeDemoCount:demoChecks.length,employeeDemoAccountsReady:demoChecks.length===4&&demoChecks.every(x=>x.active&&x.passwordReady&&x.unlocked&&x.mustChange)}));
-    const [employees] = await conn.execute("SELECT COUNT(*) AS n FROM users WHERE role='employee'");
-    if (Number(employees[0].n) === 0) {
-      const demoPassword = await argon2.hash("0000",{type:argon2.argon2id});
-      const [unitRows] = await conn.execute("SELECT id FROM organizational_units ORDER BY id LIMIT 4");
-      let units=unitRows.map(x=>x.id);
-      if (!units.length) {
-        for (const name of ["آموزش","فناوری","اداری","مالی"]) {
-          const [r]=await conn.execute("INSERT INTO organizational_units(name) VALUES (?)",[name]); units.push(r.insertId);
-        }
-      }
-      const demo=[["EMP1001","مریم","احمدی","کارشناس آموزش"],["EMP1002","علی","رضایی","کارشناس فناوری"],["EMP1003","سارا","محمدی","کارشناس اداری"],["EMP1004","رضا","کریمی","کارشناس مالی"]];
-      for(let i=0;i<demo.length;i++) await conn.execute("INSERT INTO users (unit_id,username,password_hash,role,first_name,last_name,job_title,account_status,must_change_password) VALUES (?,?,?,'employee',?,?,?,'active',1)",[units[i%units.length],demo[i][0],demoPassword,demo[i][1],demo[i][2],demo[i][3]]);
-    }
-  } finally { conn.release(); }
+    console.log("Account self-check:",JSON.stringify({presidentReady,activeEmployeeCount:Number(employeeCountRows[0].n)}));
+    } finally { conn.release(); }
 }
 app.get("/health",async(_req,res)=>{try{await db.query("SELECT 1");res.json({ok:true,service:"farhangian-remote-work",database:"connected"});}catch{res.status(503).json({ok:false,database:"unavailable"});}});
 app.get("/health/auth",async(_req,res)=>{
   try{
     const [presidents]=await db.execute("SELECT password_hash,account_status,locked_until FROM users WHERE role='president' ORDER BY id LIMIT 1");
-    const [employees]=await db.execute("SELECT username,password_hash,account_status,locked_until,must_change_password FROM users WHERE username IN ('EMP1001','EMP1002','EMP1003','EMP1004')");
+    const [employees]=await db.execute("SELECT COUNT(*) AS n FROM users WHERE role='employee' AND account_status='active'");
     const presidentReady=presidents.length===1&&!!presidents[0].password_hash&&presidents[0].account_status==="active"&&(!presidents[0].locked_until||new Date(presidents[0].locked_until)<=new Date());
-    const employeeChecks=await Promise.all(employees.map(async u=>u.account_status==="active"&&(!u.locked_until||new Date(u.locked_until)<=new Date())&&!!u.must_change_password&&await argon2.verify(u.password_hash,"0000").catch(()=>false)));
-    const demoAccountsReady=employees.length===4&&employeeChecks.every(Boolean);
-    res.set("Cache-Control","no-store").json({ok:presidentReady&&demoAccountsReady,presidentAccountReady:presidentReady,demoAccountsReady});
-  }catch{res.status(503).json({ok:false,presidentAccountReady:false,demoAccountsReady:false});}
+    res.set("Cache-Control","no-store").json({ok:presidentReady,presidentAccountReady:presidentReady,activeEmployeeCount:Number(employees[0].n)});
+  }catch{res.status(503).json({ok:false,presidentAccountReady:false,activeEmployeeCount:0});}
 });
 app.get("/api/csrf",(req,res,next)=>{
   // saveUninitialized=false requires a real session write before issuing a token;
@@ -271,8 +258,7 @@ app.post("/api/users/import",auth,president,requireCsrf,upload.single("file"),as
   sheet.getRow(1).eachCell((cell,col)=>{headers[String(cell.value||"").trim().toLowerCase()]=col;});
   const requiredHeaders=["username","firstname","lastname"];
   if(requiredHeaders.some(h=>!headers[h])) return res.status(400).json({error:"ستون‌های الزامی فایل: username, firstName, lastName"});
-  const initialHash=await argon2.hash("0000",{type:argon2.argon2id});
-  const conn=await db.getConnection();let created=0,skipped=0;const errors=[];
+  const conn=await db.getConnection();let created=0,skipped=0;const errors=[],credentials=[];
   try{
     await conn.beginTransaction();
     for(let n=2;n<=sheet.rowCount;n++){
@@ -283,13 +269,18 @@ app.post("/api/users/import",auth,president,requireCsrf,upload.single("file"),as
       if(!/^[A-Za-z0-9_-]{4,80}$/.test(username)||!firstName||!lastName){skipped++;errors.push("ردیف "+n+": نام کاربری یا نام و نام خانوادگی نامعتبر");continue;}
       let unitId=null;
       if(unitName){const [units]=await conn.execute("SELECT id FROM organizational_units WHERE name=? LIMIT 1",[unitName]);if(units.length)unitId=units[0].id;else{const [u]=await conn.execute("INSERT INTO organizational_units(name) VALUES (?)",[unitName]);unitId=u.insertId;}}
-      try{const phoneCipher=phone?encryptPii(phone):null,dobCipher=birthDate?encryptPii(birthDate):null;await conn.execute("INSERT INTO users (unit_id,username,password_hash,role,first_name,last_name,job_title,phone_ciphertext,date_of_birth_ciphertext,account_status,must_change_password,created_by) VALUES (?,?,?,'employee',?,?,?,?,?,'active',1,?)",[unitId,username,initialHash,firstName,lastName,jobTitle,phoneCipher,dobCipher,req.session.user.id]);created++;}
-      catch(e){if(e.code==="ER_DUP_ENTRY"){skipped++;errors.push("ردیف "+n+": نام کاربری تکراری");}else throw e;}
+      try{
+        const initialPassword=crypto.randomBytes(18).toString("base64url");
+        const initialHash=await argon2.hash(initialPassword,{type:argon2.argon2id});
+        const phoneCipher=phone?encryptPii(phone):null,dobCipher=birthDate?encryptPii(birthDate):null;
+        await conn.execute("INSERT INTO users (unit_id,username,password_hash,role,first_name,last_name,job_title,phone_ciphertext,date_of_birth_ciphertext,account_status,must_change_password,created_by) VALUES (?,?,?,'employee',?,?,?,?,?,'active',1,?)",[unitId,username,initialHash,firstName,lastName,jobTitle,phoneCipher,dobCipher,req.session.user.id]);
+        created++;credentials.push({username,initialPassword});
+      }catch(e){if(e.code==="ER_DUP_ENTRY"){skipped++;errors.push("ردیف "+n+": نام کاربری تکراری");}else throw e;}
     }
     await conn.commit();
   }catch(e){await conn.rollback();throw e;}finally{conn.release();}
   await audit(req.session.user.id,"employees_bulk_imported","user",null,{created,skipped});
-  res.json({created,skipped,errors:errors.slice(0,30),initialPassword:"0000",mustChangePassword:true});
+  res.json({created,skipped,errors:errors.slice(0,30),credentials,mustChangePassword:true});
 });
 app.get("/api/requests",auth,async(req,res)=>{
   const isPresident=req.session.user.role==="president";
