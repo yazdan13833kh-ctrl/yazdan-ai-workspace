@@ -155,6 +155,36 @@ body{background:var(--bg);color:var(--ink)}
 <section class="section" id="missions"><div class="heading"><div><div class="eyebrow">ابلاغ و پیگیری</div><h1>مأموریت‌های کاری</h1><p id="missionIntro">صدور مأموریت برای همه کارکنان یا افراد انتخاب‌شده</p></div></div><div id="presidentMissionArea"><div class="card"><h3>صدور مأموریت جدید</h3><form id="missionForm" class="formgrid"><div class="field"><label>عنوان مأموریت</label><input id="missionTitle" required maxlength="120" placeholder="مثلاً تهیه گزارش عملکرد ماهانه"></div><div class="field"><label>مهلت انجام</label><input id="missionDue" class="jalali-date" data-jalali-date type="text" inputmode="numeric" placeholder="۱۴۰۵/۱۰/۰۴" required></div><div class="field wide"><label>شرح و انتظارات مأموریت</label><textarea id="missionDescription" required maxlength="1500" placeholder="شرح کار، خروجی مورد انتظار و نکات اجرایی..."></textarea></div><div class="field wide"><label>مخاطبان مأموریت</label><select id="missionScope"><option value="all">تمام کارکنان فعال</option><option value="selected">انتخاب تعدادی از کارکنان</option></select></div><div class="field wide" id="missionTargetsWrap" style="display:none"><label>انتخاب کارکنان</label><div class="mission-targets" id="missionTargets"></div></div><div class="wide"><button class="btn" type="submit">ابلاغ مأموریت</button></div></form></div><div class="card" style="margin-top:14px"><h3>فهرست مأموریت‌های صادرشده</h3><div id="presidentMissions"></div></div></div><div id="employeeMissionArea" style="display:none"><div class="card"><h3>مأموریت‌های ابلاغ‌شده به من</h3><div id="employeeMissions"></div></div></div><p class="hint">مأموریت‌ها و گفت‌وگوها به پایگاه داده متصل‌اند؛ کارمند می‌تواند پیشرفت مأموریت را ثبت و برای بررسی رئیس ارسال کند.</p></section>
 </div></main></div><div class="toast" id="toast"></div>
 <script>
+/* Authentication form guard: bind in capture phase before application initialization.
+   Prevent native form navigation so credentials are never cleared by a page reload. */
+document.addEventListener("submit",async function(event){
+  const form=event.target;
+  if(!form || form.id!=="loginForm") return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const username=document.getElementById("loginUsername");
+  const password=document.getElementById("loginPassword");
+  const submit=form.querySelector('button[type="submit"]');
+  const errorBox=document.getElementById("authError");
+  if(submit){submit.disabled=true;submit.textContent="در حال بررسی...";}
+  if(errorBox)errorBox.textContent="";
+  try{
+    const csrfResponse=await fetch("/api/csrf",{credentials:"same-origin",cache:"no-store"});
+    if(!csrfResponse.ok)throw new Error("ارتباط امن با سامانه برقرار نشد؛ صفحه را تازه‌سازی کنید.");
+    const csrf=await csrfResponse.json();
+    const loginResponse=await fetch("/api/login",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf.token},body:JSON.stringify({username:username.value.trim(),password:password.value})});
+    const result=await loginResponse.json().catch(()=>({}));
+    if(!loginResponse.ok)throw new Error(result.error||"ورود انجام نشد؛ دوباره تلاش کنید.");
+    if(typeof enterApplication!=="function")throw new Error("بخش ورود سامانه بارگذاری نشد؛ صفحه را تازه‌سازی کنید.");
+    enterApplication(result.user);
+  }catch(error){
+    if(errorBox)errorBox.textContent=error.message||"ارتباط با سامانه برقرار نشد.";
+    password.focus();
+  }finally{
+    if(submit){submit.disabled=false;submit.textContent="ورود به سامانه";}
+  }
+},true);
+
 const REVIEW_MODE=new URLSearchParams(window.location.search).get("preview")==="1";
 let unreadMessageCount=null,realtimeTimer=null;
 const persianDateFormatter=new Intl.DateTimeFormat('en-u-ca-persian-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'UTC'});
