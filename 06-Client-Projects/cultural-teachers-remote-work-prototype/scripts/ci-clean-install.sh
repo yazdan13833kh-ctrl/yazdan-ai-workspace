@@ -37,7 +37,11 @@ chmod +x .ci-bin/mysqldump .ci-bin/mysql
 export PATH="$PWD/.ci-bin:$PATH"
 docker compose config --quiet
 docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --build
-SMOKE_BASE_URL="http://127.0.0.1:3000" node scripts/smoke-test.mjs
+if ! SMOKE_BASE_URL="http://127.0.0.1:3000" node scripts/smoke-test.mjs; then
+  docker compose -f docker-compose.yml -f docker-compose.ci.yml ps
+  docker compose -f docker-compose.yml -f docker-compose.ci.yml logs --tail=200 app mysql
+  exit 1
+fi
 
 set -a
 # shellcheck disable=SC1091
