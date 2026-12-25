@@ -150,6 +150,8 @@ CREATE TABLE IF NOT EXISTS mission_assignments (
   progress_percent TINYINT UNSIGNED NOT NULL DEFAULT 0,
   employee_note TEXT NULL,
   submitted_at DATETIME NULL,
+  employee_seen_at DATETIME NULL,
+  president_seen_at DATETIME NULL,
   completed_at DATETIME NULL,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
