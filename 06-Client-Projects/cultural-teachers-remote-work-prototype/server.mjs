@@ -172,6 +172,29 @@ app.post("/api/change-password",auth,requireCsrf,async(req,res)=>{
   await audit(req.session.user.id,"password_changed","user",req.session.user.id);
   res.json({ok:true,user:req.session.user});
 });
+app.post("/api/president/account",auth,president,requireCsrf,async(req,res)=>{
+  const currentPassword=String(req.body?.currentPassword||"");
+  const newUsername=String(req.body?.newUsername||"").trim();
+  const newPassword=String(req.body?.newPassword||"");
+  if(!currentPassword)return res.status(400).json({error:"برای تغییر اطلاعات حساب، رمز فعلی الزامی است."});
+  if(!/^[A-Za-z0-9_-]{4,80}$/.test(newUsername))return res.status(400).json({error:"نام کاربری باید ۴ تا ۸۰ نویسه و شامل حروف انگلیسی، عدد، خط تیره یا زیرخط باشد."});
+  if(newPassword && (newPassword.length<12||newPassword.length>256))return res.status(400).json({error:"رمز جدید باید حداقل ۱۲ نویسه داشته باشد."});
+  const [rows]=await db.execute("SELECT id,username,password_hash FROM users WHERE id=? AND role='president' LIMIT 1",[req.session.user.id]);
+  const account=rows[0];
+  if(!account||!(await argon2.verify(account.password_hash,currentPassword).catch(()=>false)))return res.status(400).json({error:"رمز فعلی صحیح نیست."});
+  try{
+    if(newPassword){
+      const hash=await argon2.hash(newPassword,{type:argon2.argon2id});
+      await db.execute("UPDATE users SET username=?,password_hash=?,must_change_password=0,failed_login_count=0,locked_until=NULL WHERE id=?",[newUsername,hash,account.id]);
+    }else{
+      await db.execute("UPDATE users SET username=? WHERE id=?",[newUsername,account.id]);
+    }
+  }catch(e){if(e.code==="ER_DUP_ENTRY")return res.status(409).json({error:"این نام کاربری قبلاً استفاده شده است."});throw e;}
+  req.session.user.username=newUsername;
+  req.session.user.mustChangePassword=false;
+  await audit(account.id,"president_account_updated","user",account.id,{usernameChanged:account.username!==newUsername,passwordChanged:!!newPassword});
+  res.json({ok:true,username:newUsername,passwordChanged:!!newPassword});
+});
 app.get("/api/dashboard/summary",auth,async(req,res)=>{
   const isPresident=req.session.user.role==="president",id=req.session.user.id;
   if(isPresident){
@@ -224,12 +247,14 @@ app.post("/api/users/:id/status",auth,president,requireCsrf,async(req,res)=>{
   res.json({ok:true});
 });
 app.post("/api/users/:id/reset-password",auth,president,requireCsrf,async(req,res)=>{
-  const id=Number(req.params.id),[target]=await db.execute("SELECT id,role FROM users WHERE id=?",[id]);
+  const id=Number(req.params.id),initialPassword=String(req.body?.initialPassword||"");
+  if(initialPassword.length<4||initialPassword.length>128)return res.status(400).json({error:"رمز موقت باید بین ۴ تا ۱۲۸ نویسه باشد."});
+  const [target]=await db.execute("SELECT id,role FROM users WHERE id=?",[id]);
   if(!target.length||target[0].role!=="employee")return res.status(404).json({error:"حساب کارمند پیدا نشد."});
-  const hash=await argon2.hash("0000",{type:argon2.argon2id});
+  const hash=await argon2.hash(initialPassword,{type:argon2.argon2id});
   await db.execute("UPDATE users SET password_hash=?,must_change_password=1,failed_login_count=0,locked_until=NULL WHERE id=?",[hash,id]);
   await audit(req.session.user.id,"employee_password_reset","user",id);
-  res.json({ok:true,initialPassword:"0000"});
+  res.json({ok:true,mustChangePassword:true});
 });
 app.post("/api/users/import",auth,president,requireCsrf,upload.single("file"),async(req,res)=>{
   if(!req.file) return res.status(400).json({error:"فایل Excel با پسوند .xlsx انتخاب کنید."});
