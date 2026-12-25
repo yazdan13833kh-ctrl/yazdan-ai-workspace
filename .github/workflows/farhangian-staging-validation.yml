@@ -33,3 +33,5 @@ jobs:
         run: node --check server.mjs && node --check archive.js && node --check outputs.js
       - name: Validate application structure and inline JavaScript
         run: node scripts/validate-demo.mjs
+      - name: Check installer and backup shell syntax
+        run: bash -n install.sh && bash -n backup.sh && bash -n restore.sh
