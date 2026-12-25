@@ -74,7 +74,7 @@ function requireCsrf(req,res,next) {
 }
 function auth(req,res,next) { if (!req.session.user) return res.status(401).json({error:"ابتدا وارد سامانه شوید."}); if(req.session.user.mustChangePassword && !["/api/change-password","/api/logout"].includes(req.path)) return res.status(403).json({error:"برای ادامه، ابتدا رمز موقت خود را تغییر دهید."}); next(); }
 function president(req,res,next) { if (req.session.user?.role !== "president") return res.status(403).json({error:"این عملیات فقط برای رئیس دانشگاه مجاز است."}); next(); }
-function safeUser(u) { return {id:u.id,username:u.username,role:u.role,firstName:u.first_name,lastName:u.last_name,unitId:u.unit_id,jobTitle:u.job_title,mustChangePassword:u.role==="president"?false:!!u.must_change_password}; }
+function safeUser(u) { return {id:u.id,username:u.username,role:u.role,firstName:u.first_name,lastName:u.last_name,unitId:u.unit_id,jobTitle:u.job_title,mustChangePassword:!!u.must_change_password}; }
 async function audit(actor,action,type,id,details={}) {
   await db.execute("INSERT INTO audit_logs (actor_id,action,entity_type,entity_id,details) VALUES (?,?,?,?,?)",[actor||null,action,type,id||null,JSON.stringify(details)]);
 }
