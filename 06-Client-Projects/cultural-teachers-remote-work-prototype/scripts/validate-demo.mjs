@@ -56,7 +56,7 @@ if (html.includes("media.canva.com")) {
 if (!server.includes('req.session.save(err=>') || !server.includes('ADMIN_INITIAL_PASSWORD') || !server.includes('crypto.randomBytes(18)') || !server.includes('app.get("/health/auth"') ||
     !server.includes('app.post("/api/attachments"') || !server.includes('app.get("/api/attachments/:id/preview"') || !server.includes('scanAttachmentWithClamAV') || !server.includes('INSTREAM\\0') ||
     !server.includes('mammoth.convertToHtml') || !server.includes('ExcelJS.Workbook') || !server.includes('excelCellStyle(cell)') ||
-    !server.includes('Demo account self-check:') || !server.includes('50*1024*1024') || !server.includes('350*1024*1024') || !server.includes('app.get("/api/exports/"+kind+".xlsx"') ||
+    !server.includes('Account self-check:') || !server.includes('50*1024*1024') || !server.includes('350*1024*1024') || !server.includes('app.get("/api/exports/"+kind+".xlsx"') ||
     !server.includes('app.get("/api/exports/"+kind+"/print"') || !server.includes('app.get("/api/dashboard/summary"') || !server.includes('app.post("/api/missions/:id/progress"') ||
     !server.includes('app.post("/api/users/:id/status"') || !server.includes('app.post("/api/users/:id/reset-password"') || !packageJson.dependencies.mammoth || !packageJson.dependencies["sanitize-html"]) {
   throw new Error("CSRF session persistence or secure account provisioning is missing.");
