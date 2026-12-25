@@ -36,6 +36,7 @@ services:
       PORT: 3000
       MYSQLHOST: mysql
       MYSQLPORT: 3306
+      MYSQL_SSL: "false"
       CLAMAV_HOST: clamav
       CLAMAV_PORT: 3310
       REQUIRE_ANTIVIRUS_SCAN: "true"
