@@ -18,7 +18,7 @@ set -a
 # shellcheck disable=SC1091
 source .env
 set +a
-required=(MYSQLHOST MYSQLUSER MYSQLPASSWORD MYSQLDATABASE MYSQL_ROOT_PASSWORD SESSION_SECRET CSRF_SECRET PII_ENCRYPTION_KEY ADMIN_USERNAME ADMIN_INITIAL_PASSWORD BACKUP_ENCRYPTION_PASSPHRASE)
+required=(MYSQLHOST MYSQLUSER MYSQLPASSWORD MYSQLDATABASE MYSQL_ROOT_PASSWORD SESSION_SECRET CSRF_SECRET PII_ENCRYPTION_KEY ADMIN_USERNAME ADMIN_INITIAL_PASSWORD ALLOW_WEAK_INITIAL_PASSWORD BACKUP_ENCRYPTION_PASSPHRASE)
 for key in "${required[@]}"; do
   [[ -n "${!key:-}" ]] || fail "متغیر $key در .env خالی است."
   [[ "${!key}" != *replace-with* ]] || fail "مقدار نمونه برای $key هنوز جایگزین نشده است."
@@ -29,7 +29,12 @@ done
 [[ ${#SESSION_SECRET} -ge 32 ]] || fail "SESSION_SECRET باید حداقل ۳۲ نویسه باشد."
 [[ ${#CSRF_SECRET} -ge 32 ]] || fail "CSRF_SECRET باید حداقل ۳۲ نویسه باشد."
 [[ "$PII_ENCRYPTION_KEY" =~ ^[0-9a-fA-F]{64}$ ]] || fail "PII_ENCRYPTION_KEY باید دقیقاً ۶۴ رقم هگزادسیمال باشد."
-[[ ${#ADMIN_INITIAL_PASSWORD} -ge 12 && ${#ADMIN_INITIAL_PASSWORD} -le 256 ]] || fail "رمز اولیه مدیر باید بین ۱۲ تا ۲۵۶ نویسه باشد."
+if [[ "$ADMIN_USERNAME" == "1234" && "$ADMIN_INITIAL_PASSWORD" == "000000" && "$ALLOW_WEAK_INITIAL_PASSWORD" == "true" ]]; then
+  read -r -p "رمز 000000 فقط برای ورود اول است و باید پیش از عمومی‌کردن سامانه تغییر کند. برای تأیید FIRST_LOGIN_ONLY را وارد کنید: " weak_confirm
+  [[ "$weak_confirm" == "FIRST_LOGIN_ONLY" ]] || fail "استفاده از رمز اولیه ضعیف تأیید نشد."
+else
+  [[ ${#ADMIN_INITIAL_PASSWORD} -ge 12 && ${#ADMIN_INITIAL_PASSWORD} -le 256 ]] || fail "رمز اولیه مدیر باید بین ۱۲ تا ۲۵۶ نویسه باشد."
+fi
 [[ ${#BACKUP_ENCRYPTION_PASSPHRASE} -ge 32 ]] || fail "عبارت رمزگذاری پشتیبان باید حداقل ۳۲ نویسه باشد."
 if [[ -n "${GOOGLE_CLIENT_ID:-}" || -n "${GOOGLE_CLIENT_SECRET:-}" ]]; then
   [[ -n "${GOOGLE_CLIENT_ID:-}" && -n "${GOOGLE_CLIENT_SECRET:-}" && "${GOOGLE_REDIRECT_URI:-}" == https://* ]] || fail "برای OAuth گوگل، Client ID، Client Secret و Redirect URI معتبر HTTPS را کامل کنید."
