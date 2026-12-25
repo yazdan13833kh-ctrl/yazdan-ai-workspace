@@ -99,6 +99,8 @@
       }
       const newCount = $("archiveNewCount");
       if (newCount) newCount.textContent = faNumber(data.unreadCount || 0) + " خروجی جدید";
+      const navBadge = $("archiveBadge");
+      if (navBadge) { navBadge.textContent = faNumber(data.unreadCount || 0); navBadge.hidden = !(Number(data.unreadCount || 0) > 0); }
       list.replaceChildren();
       const reports = Array.isArray(data.reports) ? data.reports : [];
       const files = Array.isArray(data.attachments) ? data.attachments : [];
@@ -139,6 +141,8 @@
                 if (badge) badge.remove();
                 const count = $("archiveNewCount");
                 if (count) count.textContent = faNumber(Math.max(0, Number(data.unreadCount || 0) - 1)) + " خروجی جدید";
+                const navBadge = $("archiveBadge");
+                if (navBadge) { navBadge.textContent = faNumber(data.unreadCount); navBadge.hidden = data.unreadCount === 0; }
                 data.unreadCount = Math.max(0, Number(data.unreadCount || 0) - 1);
               } catch (error) { if (typeof toast === "function") toast(error.message); }
             }
