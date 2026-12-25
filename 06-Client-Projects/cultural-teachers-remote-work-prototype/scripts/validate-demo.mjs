@@ -42,6 +42,11 @@ const required = [
   'class="auth-mark"',
   'id="attachmentForm"',
   'id="attachmentsRows"',
+  'id="archive"',
+  'id="archiveFilters"',
+  'id="employeeArchiveList"',
+  'id="googleAccountPanel"',
+  'src="./archive.js"',
   'async function loadAttachments()',
   'async function loadAttachmentReports()',
   'async function loadApiMissions()',
@@ -64,7 +69,8 @@ if (!server.includes('req.session.save(err=>') || !server.includes('ADMIN_INITIA
     !server.includes('app.post("/api/attachments"') || !server.includes('app.get("/api/attachments/:id/preview"') || !server.includes('scanAttachmentWithClamAV') || !server.includes('INSTREAM\\0') ||
     !server.includes('mammoth.convertToHtml') || !server.includes('ExcelJS.Workbook') || !server.includes('excelCellStyle(cell)') ||
     !server.includes('Account self-check:') || !server.includes('50*1024*1024') || !server.includes('350*1024*1024') || !server.includes('app.get("/api/exports/"+kind+".xlsx"') ||
-    !server.includes('app.get("/api/exports/"+kind+"/print"') || !server.includes('app.get("/api/dashboard/summary"') || !server.includes('app.get("/api/messages/unread-count"') || !server.includes('app.post("/api/missions/:id/progress"') ||
+    !server.includes('app.get("/api/exports/"+kind+"/print"') || !server.includes('app.get("/api/dashboard/summary"') || !server.includes('app.get("/api/messages/unread-count"') || !server.includes('app.post("/api/missions/:id/submit"') ||
+    !server.includes('app.get("/api/archive",auth,president') || !server.includes('app.get("/api/google/connect",auth,president') || !server.includes('app.get("/auth/google/callback"') ||
     !server.includes('app.post("/api/users/:id/status"') || !server.includes('app.post("/api/users/:id/reset-password"') || !packageJson.dependencies.mammoth || !packageJson.dependencies["sanitize-html"]) {
   throw new Error("CSRF session persistence or secure account provisioning is missing.");
 }
@@ -83,6 +89,7 @@ if (!worker.includes("CACHE_NAME") || !worker.includes("caches.match")) {
   throw new Error("Offline service worker behavior is missing.");
 }
 const script = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).join("\n");
+execFileSync(process.execPath, ["--check", path.join(root, "archive.js")], { stdio: "inherit" });
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "farhangian-demo-"));
 const tempFile = path.join(tempDir, "inline.js");
 try {
