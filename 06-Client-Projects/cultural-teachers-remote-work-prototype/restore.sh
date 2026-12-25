@@ -22,7 +22,7 @@ actual_hmac="$(openssl dgst -sha256 -hmac "$BACKUP_ENCRYPTION_PASSPHRASE" "$back
 [[ -n "$expected_hmac" && "$expected_hmac" == "$actual_hmac" ]] || { echo "Backup HMAC verification failed." >&2; exit 1; }
 read -r -p "This replaces database contents. Type RESTORE to continue: " answer
 [[ "$answer" == "RESTORE" ]] || { echo "Restore cancelled."; exit 1; }
-MYSQLPORT=3306
+MYSQLPORT="${MYSQLPORT:-3306}"
 cnf="$(mktemp)"
 dump="$(mktemp)"
 trap 'rm -f "$cnf" "$dump"' EXIT
