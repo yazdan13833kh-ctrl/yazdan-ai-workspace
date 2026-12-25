@@ -178,6 +178,7 @@ app.post("/api/login",loginLimiter,requireCsrf,async(req,res)=>{
   await new Promise((resolve,reject)=>req.session.regenerate(err=>err?reject(err):resolve()));
   req.session.user=safeUser(user);
   await audit(user.id,"login","user",user.id);
+  await new Promise((resolve,reject)=>req.session.save(err=>err?reject(err):resolve()));
   res.set("Cache-Control","no-store").json({user:req.session.user,csrfToken:csrfToken(req.sessionID)});
 });
 app.post("/api/logout",auth,requireCsrf,async(req,res)=>{await new Promise(resolve=>req.session.destroy(()=>resolve()));res.clearCookie("farhangian.sid");res.json({ok:true});});
