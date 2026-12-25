@@ -117,7 +117,7 @@ async function migrate() {
     if(bootstrapVersion){
       const [bootstrapMarkers]=await conn.execute("SELECT setting_value FROM app_settings WHERE setting_key='president_bootstrap_version' LIMIT 1");
       if(!bootstrapMarkers.length||bootstrapMarkers[0].setting_value!==bootstrapVersion){
-        if(!/^[A-Za-z0-9_-]{4,80}$/.test(bootstrapUsername)||bootstrapPassword!=="00000")throw new Error("Invalid one-time president bootstrap configuration.");
+        if(!/^[A-Za-z0-9_-]{4,80}$/.test(bootstrapUsername)||bootstrapPassword!=="000000")throw new Error("Invalid one-time president bootstrap configuration.");
         const [targetPresidents]=await conn.execute("SELECT id FROM users WHERE role='president' ORDER BY id LIMIT 1");
         if(!targetPresidents.length)throw new Error("Cannot bootstrap: president account is missing.");
         const [usernameConflicts]=await conn.execute("SELECT id FROM users WHERE username=? AND id<>? LIMIT 1",[bootstrapUsername,targetPresidents[0].id]);
@@ -184,13 +184,19 @@ app.post("/api/login",loginLimiter,requireCsrf,async(req,res)=>{
 app.post("/api/logout",auth,requireCsrf,async(req,res)=>{await new Promise(resolve=>req.session.destroy(()=>resolve()));res.clearCookie("farhangian.sid");res.json({ok:true});});
 app.post("/api/change-password",auth,requireCsrf,async(req,res)=>{
   const oldPassword=String(req.body?.oldPassword||""),newPassword=String(req.body?.newPassword||"");
+  const newUsername=String(req.body?.newUsername||"").trim();
   if(newPassword.length<12 || newPassword.length>256) return res.status(400).json({error:"رمز جدید باید حداقل ۱۲ نویسه داشته باشد."});
+  if(newUsername && (req.session.user.role!=="president" || !/^[A-Za-z0-9_-]{4,80}$/.test(newUsername))) return res.status(400).json({error:"نام کاربری جدید معتبر نیست."});
   const [rows]=await db.execute("SELECT password_hash FROM users WHERE id=?",[req.session.user.id]);
   if(!rows[0] || !(await argon2.verify(rows[0].password_hash,oldPassword).catch(()=>false))) return res.status(400).json({error:"رمز فعلی صحیح نیست."});
   const hash=await argon2.hash(newPassword,{type:argon2.argon2id});
-  await db.execute("UPDATE users SET password_hash=?,must_change_password=0 WHERE id=?",[hash,req.session.user.id]);
+  try {
+    if(newUsername) await db.execute("UPDATE users SET username=?,password_hash=?,must_change_password=0,failed_login_count=0,locked_until=NULL WHERE id=?",[newUsername,hash,req.session.user.id]);
+    else await db.execute("UPDATE users SET password_hash=?,must_change_password=0 WHERE id=?",[hash,req.session.user.id]);
+  } catch(e) { if(e.code==="ER_DUP_ENTRY") return res.status(409).json({error:"این نام کاربری قبلاً استفاده شده است."}); throw e; }
+  if(newUsername) req.session.user.username=newUsername;
   req.session.user.mustChangePassword=false;
-  await audit(req.session.user.id,"password_changed","user",req.session.user.id);
+  await audit(req.session.user.id,"password_changed","user",req.session.user.id,{usernameChanged:!!newUsername});
   res.json({ok:true,user:req.session.user});
 });
 app.post("/api/president/account",auth,president,requireCsrf,async(req,res)=>{
