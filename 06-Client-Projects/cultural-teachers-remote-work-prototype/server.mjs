@@ -451,6 +451,7 @@ app.get("/api/archive",auth,president,async(req,res)=>{
   if(employee){fileWhere.push("(owner.first_name LIKE ? OR owner.last_name LIKE ? OR CONCAT(owner.first_name,' ',owner.last_name) LIKE ? OR f.original_name LIKE ?)");fileParams.push(like,like,like,like);}
   if(unitId){fileWhere.push("owner.unit_id=?");fileParams.push(unitId);}
   if(employeeId){fileWhere.push("owner.id=?");fileParams.push(employeeId);}
+  if(missionId){fileWhere.push("f.mission_id=?");fileParams.push(missionId);}
   if(["clean","validated","blocked","failed"].includes(status)){fileWhere.push("f.scan_status=?");fileParams.push(status);}
   if(from){fileWhere.push("DATE(f.created_at)>=?");fileParams.push(from);}
   if(to){fileWhere.push("DATE(f.created_at)<=?");fileParams.push(to);}
