@@ -357,7 +357,7 @@ app.post("/api/users/:id/delete",auth,president,requireCsrf,async(req,res)=>{
       for(const [sid,data] of Object.entries(sessions)){if(Number(data?.user?.id)===id)await new Promise((resolve,reject)=>sessionStore.destroy(sid,error=>error?reject(error):resolve()));}
     });
   }catch(error){console.error("Employee session cleanup failed:",error.message);}
-  await audit(req.session.user.id,"employee_permanently_deleted","user",id,{username:target.username,deletedRelatedData:true});
+  await audit(req.session.user.id,"employee_permanently_deleted","user",null,{deletedRelatedData:true});
   res.json({ok:true,permanentlyDeleted:true});
 });
 app.post("/api/users/:id/status",auth,president,requireCsrf,async(req,res)=>{
