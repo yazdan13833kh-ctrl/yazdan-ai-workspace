@@ -331,6 +331,20 @@ app.post("/api/president/account",auth,president,requireCsrf,async(req,res)=>{
   await audit(account.id,"president_account_updated","user",account.id,{usernameChanged:account.username!==newUsername,passwordChanged:!!newPassword});
   res.json({ok:true,username:newUsername,passwordChanged:!!newPassword});
 });
+app.put("/api/president/profile",auth,president,requireCsrf,async(req,res)=>{
+  const firstName=String(req.body?.firstName||"").trim();
+  const lastName=String(req.body?.lastName||"").trim();
+  const jobTitle=String(req.body?.jobTitle||"").trim();
+  if(!firstName||!lastName||!jobTitle)return res.status(400).json({error:"نام، نام خانوادگی و سمت را کامل وارد کنید."});
+  if(firstName.length>100||lastName.length>100||jobTitle.length>120)return res.status(400).json({error:"طول یکی از فیلدها بیش از حد مجاز است."});
+  const [result]=await db.execute("UPDATE users SET first_name=?,last_name=?,job_title=? WHERE id=? AND role='president'",[firstName,lastName,jobTitle,req.session.user.id]);
+  if(!result.affectedRows)return res.status(404).json({error:"حساب رئیس دانشگاه پیدا نشد."});
+  req.session.user.firstName=firstName;
+  req.session.user.lastName=lastName;
+  req.session.user.jobTitle=jobTitle;
+  await audit(req.session.user.id,"president_profile_updated","user",req.session.user.id,{firstName,lastName,jobTitle});
+  res.set("Cache-Control","no-store").json({ok:true,user:req.session.user});
+});
 app.get("/api/dashboard/summary",auth,async(req,res)=>{
   const isPresident=req.session.user.role==="president",id=req.session.user.id;
   if(isPresident){
