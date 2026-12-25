@@ -104,13 +104,15 @@ async function migrate() {
       const [markers]=await conn.execute("SELECT setting_value FROM app_settings WHERE setting_key='demo_credentials_reset_version' LIMIT 1");
       if(!markers.length || markers[0].setting_value!==resetVersion){
         const resetHash=await argon2.hash("0000",{type:argon2.argon2id});
-        await conn.execute("UPDATE users SET password_hash=?,failed_login_count=0,locked_until=NULL,must_change_password=1 WHERE username IN ('0000','EMP1001','EMP1002','EMP1003','EMP1004')",[resetHash]);
+        await conn.execute("UPDATE users SET password_hash=?,failed_login_count=0,locked_until=NULL,must_change_password=1 WHERE username IN ('EMP1001','EMP1002','EMP1003','EMP1004')",[resetHash]);
         await conn.execute("INSERT INTO app_settings(setting_key,setting_value) VALUES('demo_credentials_reset_version',?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)",[resetVersion]);
       }
     }
-    const [demoRows]=await conn.execute("SELECT username,password_hash,account_status,failed_login_count,locked_until,must_change_password FROM users WHERE username IN ('0000','EMP1001','EMP1002','EMP1003','EMP1004')");
+    const [presidentRows]=await conn.execute("SELECT id,username,password_hash,account_status,locked_until FROM users WHERE role='president' ORDER BY id LIMIT 1");
+    const [demoRows]=await conn.execute("SELECT username,password_hash,account_status,locked_until,must_change_password FROM users WHERE username IN ('EMP1001','EMP1002','EMP1003','EMP1004')");
+    const presidentReady=presidentRows.length===1&&!!presidentRows[0].password_hash&&presidentRows[0].account_status==="active"&&(!presidentRows[0].locked_until||new Date(presidentRows[0].locked_until)<=new Date());
     const demoChecks=await Promise.all(demoRows.map(async u=>({username:u.username,active:u.account_status==="active",passwordReady:await argon2.verify(u.password_hash,"0000").catch(()=>false),unlocked:!u.locked_until||new Date(u.locked_until)<=new Date(),mustChange:!!u.must_change_password})));
-    console.log("Demo account self-check:",JSON.stringify({count:demoChecks.length,allReady:demoChecks.length===5&&demoChecks.every(x=>x.active&&x.passwordReady&&x.unlocked&&x.mustChange),accounts:demoChecks.map(({username,active,passwordReady,unlocked})=>({username,active,passwordReady,unlocked}))}));
+    console.log("Account self-check:",JSON.stringify({presidentReady,employeeDemoCount:demoChecks.length,employeeDemoAccountsReady:demoChecks.length===4&&demoChecks.every(x=>x.active&&x.passwordReady&&x.unlocked&&x.mustChange)}));
     const [employees] = await conn.execute("SELECT COUNT(*) AS n FROM users WHERE role='employee'");
     if (Number(employees[0].n) === 0) {
       const demoPassword = await argon2.hash("0000",{type:argon2.argon2id});
@@ -129,10 +131,13 @@ async function migrate() {
 app.get("/health",async(_req,res)=>{try{await db.query("SELECT 1");res.json({ok:true,service:"farhangian-remote-work",database:"connected"});}catch{res.status(503).json({ok:false,database:"unavailable"});}});
 app.get("/health/auth",async(_req,res)=>{
   try{
-    const [rows]=await db.execute("SELECT username,password_hash,account_status,failed_login_count,locked_until,must_change_password FROM users WHERE username IN ('0000','EMP1001','EMP1002','EMP1003','EMP1004')");
-    const ready=rows.length===5&&await Promise.all(rows.map(async u=>u.account_status==="active"&&(!u.locked_until||new Date(u.locked_until)<=new Date())&&!!u.must_change_password&&await argon2.verify(u.password_hash,"0000").catch(()=>false))).then(flags=>flags.every(Boolean));
-    res.set("Cache-Control","no-store").json({ok:ready,demoAccountsReady:ready});
-  }catch{res.status(503).json({ok:false,demoAccountsReady:false});}
+    const [presidents]=await db.execute("SELECT password_hash,account_status,locked_until FROM users WHERE role='president' ORDER BY id LIMIT 1");
+    const [employees]=await db.execute("SELECT username,password_hash,account_status,locked_until,must_change_password FROM users WHERE username IN ('EMP1001','EMP1002','EMP1003','EMP1004')");
+    const presidentReady=presidents.length===1&&!!presidents[0].password_hash&&presidents[0].account_status==="active"&&(!presidents[0].locked_until||new Date(presidents[0].locked_until)<=new Date());
+    const employeeChecks=await Promise.all(employees.map(async u=>u.account_status==="active"&&(!u.locked_until||new Date(u.locked_until)<=new Date())&&!!u.must_change_password&&await argon2.verify(u.password_hash,"0000").catch(()=>false)));
+    const demoAccountsReady=employees.length===4&&employeeChecks.every(Boolean);
+    res.set("Cache-Control","no-store").json({ok:presidentReady&&demoAccountsReady,presidentAccountReady:presidentReady,demoAccountsReady});
+  }catch{res.status(503).json({ok:false,presidentAccountReady:false,demoAccountsReady:false});}
 });
 app.get("/api/csrf",(req,res,next)=>{
   // saveUninitialized=false requires a real session write before issuing a token;
