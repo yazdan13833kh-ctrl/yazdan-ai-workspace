@@ -52,7 +52,7 @@ const required = [
 for (const item of required) {
   if (!html.includes(item)) throw new Error(`Missing required UI feature: ${item}`);
 }
-const localStorageCalls = [...html.matchAll(/localStorage\\.(?:getItem|setItem|removeItem)\\(([^)]*)\\)/g)];
+const localStorageCalls = [...html.matchAll(/localStorage\.(?:getItem|setItem|removeItem)\(([^)]*)\)/g)];
 const allowedLocalStorageKeys = new Set(["key", '"onboarding_seen_"+currentUser.id']);
 if (localStorageCalls.some((match) => !allowedLocalStorageKeys.has(match[1].split(",")[0].trim()))) {
   throw new Error("Chat, missions and personal records must not be stored only in the browser.");
