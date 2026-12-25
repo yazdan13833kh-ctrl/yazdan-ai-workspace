@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>راهنمای اتصال سامانه دورکاری دانشگاه فرهنگیان</title>
+<style>
+:root{font-family:Vazirmatn,IRANSans,Tahoma,sans-serif;color:#1c2d42;background:#f2f6fa}
+*{box-sizing:border-box}body{margin:0;padding:24px;line-height:2}main{max-width:1000px;margin:auto}
+header{background:linear-gradient(135deg,#15366d,#176d86);color:white;border-radius:22px;padding:28px;margin-bottom:20px}
+h1{font-size:25px;margin:0 0 8px}header p{margin:0;color:#e2f2f7}section{background:#fff;border:1px solid #d8e3ed;border-radius:16px;padding:20px 22px;margin:14px 0;box-shadow:0 8px 24px #18365b0a}
+h2{font-size:18px;color:#173b78;margin:0 0 12px}h3{font-size:15px;color:#2457a6;margin:14px 0 5px}p,li{font-size:14px}
+code,pre{direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace}code{background:#eef3f7;padding:2px 6px;border-radius:5px;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;background:#10243c;color:#e8f1f8;padding:14px;border-radius:10px;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.info{border:1px dashed #b9cbd9;border-radius:12px;padding:12px;background:#f8fbfd}
+.warn{border-right:4px solid #c58a28;background:#fff8e9;padding:12px 14px;border-radius:8px}footer{text-align:center;color:#6a7c8f;font-size:12px;padding:18px}
+@media(max-width:650px){body{padding:12px}header{padding:20px}h1{font-size:20px}.grid{grid-template-columns:1fr}section{padding:16px}}
+</style></head>
+<body><main>
+<header><h1>راهنمای اتصال و استفاده از سامانه مدیریت دورکاری</h1><p>دانشگاه فرهنگیان · نسخه راهنمای مدیر سرور و کاربران مجاز</p></header>
+<section><h2>۱. نشانی سامانه</h2><div class="grid">
+<div class="info"><strong>نشانی محیط آزمایشی فعلی</strong><p><a href="https://farhangian-remote-work-api-staging.up.railway.app/">ورود به سامانه آزمایشی</a></p></div>
+<div class="info"><strong>نشانی سرور دانشگاه</strong><p>پس از استقرار، دامنه رسمی در این قسمت ثبت شود: <code>https://YOUR_DOMAIN</code></p></div></div>
+<p class="warn">نشانی Railway بالا مربوط به محیط staging است و نباید برای ثبت اطلاعات واقعی کارکنان یا بهره‌برداری رسمی استفاده شود.</p></section>
+<section><h2>۲. سرویس‌ها و پورت‌ها</h2><ul><li>HTTPS عمومی: پورت <code>443</code></li><li>HTTP برای انتقال به HTTPS: پورت <code>80</code></li><li>برنامه Node.js: پورت داخلی <code>3000</code>؛ فقط روی localhost منتشر شود.</li><li>MySQL: پورت داخلی <code>3306</code>؛ هرگز مستقیم در اینترنت منتشر نشود.</li><li>ClamAV: پورت داخلی <code>3310</code>؛ فقط شبکه خصوصی Docker.</li></ul></section>
+<section><h2>۳. اطلاعات اتصال دیتابیس</h2><p>اتصال برنامه در استقرار Docker از طریق شبکه داخلی و متغیرهای محیطی انجام می‌شود. اطلاعات واقعی اتصال را فقط در Secret Manager یا فایل <code>.env</code> با مجوز محدود ثبت کنید.</p>
+<pre>MYSQLHOST=mysql
+MYSQLPORT=3306
+MYSQLDATABASE=نام_دیتابیس
+MYSQLUSER=کاربر_برنامه
+MYSQLPASSWORD=در_مدیر_اسرار_نگهداری_شود</pre><p>این راهنما عمداً رمز دیتابیس، کلید رمزگذاری و اطلاعات Root را نمایش نمی‌دهد.</p></section>
+<section><h2>۴. ورود اولیه و تغییر رمز</h2><ol><li>مدیر سرور حساب اولیه رئیس را هنگام نصب و از طریق متغیر امن محیطی ایجاد می‌کند.</li><li>رئیس دانشگاه با نام کاربری و رمز تحویل‌شده از مسیر امن وارد می‌شود.</li><li>در اولین ورود، سامانه تغییر رمز شخصی را اجباری می‌کند.</li><li>پس از ورود، رئیس می‌تواند نام، نام خانوادگی و سمت خود را در تنظیمات حساب ثبت کند.</li><li>کارکنان با حساب‌های اختصاصی ایجادشده توسط رئیس وارد می‌شوند و در اولین ورود رمز خود را تغییر می‌دهند.</li></ol></section>
+<section><h2>۵. اتصال Gmail برای بازیابی رمز رئیس</h2><ol><li>رئیس در تنظیمات حساب، گزینه اتصال Gmail را انتخاب می‌کند.</li><li>مرورگر به صفحه رسمی Google هدایت می‌شود.</li><li>رئیس ایمیل خودش را انتخاب و مجوز ارسال کد بازیابی را تأیید می‌کند.</li><li>پس از بازگشت موفق، نشانی ایمیل و وضعیت اتصال در سامانه نمایش داده می‌شود.</li></ol><p>این مجوز برای ارسال ایمیل بازیابی است؛ سامانه به صندوق ورودی و پیام‌های شخصی دسترسی نمی‌گیرد.</p></section>
+<section><h2>۶. پشتیبان‌گیری و بازیابی</h2><p>مدیر سرور باید <code>backup.sh</code> و <code>restore.sh</code> را طبق INSTALL.md اجرا کند. فایل پشتیبان رمزگذاری‌شده و عبارت بازیابی باید در دو محل امن و جدا نگهداری شوند. بازیابی اطلاعات موجود را جایگزین می‌کند و بدون تأیید مدیر مجاز نباید اجرا شود.</p></section>
+<section><h2>۷. عیب‌یابی سریع</h2>
+<h3>سامانه باز نمی‌شود</h3><p>وضعیت سرویس‌ها را با <code>docker compose ps</code> و لاگ‌ها را با <code>docker compose logs --tail=200 app</code> بررسی کنید.</p>
+<h3>خطای اتصال دیتابیس</h3><p>مقادیر MYSQLHOST، MYSQLPORT، MYSQLUSER، MYSQLPASSWORD و MYSQLDATABASE و سلامت سرویس MySQL را بررسی کنید.</p>
+<h3>ورود ناموفق است</h3><p>از رمز فعلی استفاده کنید؛ رمز اولیه ممکن است در اولین ورود تغییر کرده باشد. بدون بررسی marker بوت‌استرپ، رمز را بازنشانی نکنید.</p>
+<h3>بازیابی ایمیل کار نمی‌کند</h3><p>وضعیت OAuth، Redirect URI، مجوز gmail.send و کلید PII_ENCRYPTION_KEY را بررسی کنید.</p>
+<h3>بارگذاری فایل مسدود است</h3><p>سلامت ClamAV و تنظیم CLAMAV_HOST/CLAMAV_PORT را بررسی کنید. در production اسکن ضدبدافزار باید فعال بماند.</p></section>
+<section><h2>۸. پشتیبانی</h2><p>واحد پشتیبانی فناوری اطلاعات دانشگاه: <strong>[نام واحد و شماره تماس رسمی درج شود]</strong></p><p>در گزارش خطا، زمان رخداد، شناسه پیگیری و تصویر خطا را ارسال کنید؛ رمز عبور، کد یک‌بارمصرف یا کلیدهای محرمانه را ارسال نکنید.</p></section>
+<footer>سند راهنمای اتصال · نسخه قابل ویرایش برای مدیر سرور · اطلاعات محرمانه در این سند درج نشده است.</footer>
+</main></body></html>
