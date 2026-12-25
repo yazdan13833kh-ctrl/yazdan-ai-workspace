@@ -327,7 +327,39 @@ app.post("/api/users",auth,president,requireCsrf,async(req,res)=>{
     res.status(201).json({id:r.insertId,username,mustChangePassword:true});
   } catch(e) { if(e.code==="ER_DUP_ENTRY")return res.status(409).json({error:"این نام کاربری قبلاً ثبت شده است."}); throw e; }
 });
-app.post("/api/users/:id/delete",auth,president,requireCsrf,async(req,res)=>{const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<=0)return res.status(400).json({error:"شناسه کارمند نامعتبر است."});const [target]=await db.execute("SELECT id,role,username,account_status FROM users WHERE id=? LIMIT 1",[id]);if(!target.length||target[0].role!=="employee")return res.status(404).json({error:"حساب کارمند پیدا نشد."});if(target[0].account_status==="disabled")return res.json({ok:true,alreadyDisabled:true});await db.execute("UPDATE users SET account_status='disabled' WHERE id=? AND role='employee'",[id]);await audit(req.session.user.id,"employee_disabled","user",id,{username:target[0].username,reason:"president_requested_removal"});res.json({ok:true,accountStatus:"disabled",historyPreserved:true});});
+app.post("/api/users/:id/delete",auth,president,requireCsrf,async(req,res)=>{
+  const id=Number(req.params.id);
+  if(!Number.isSafeInteger(id)||id<=0)return res.status(400).json({error:"شناسه کارمند نامعتبر است."});
+  const conn=await db.getConnection();
+  let target;
+  try{
+    await conn.beginTransaction();
+    const [rows]=await conn.execute("SELECT id,role,username,first_name,last_name FROM users WHERE id=? FOR UPDATE",[id]);
+    target=rows[0];
+    if(!target||target.role!=="employee"){await conn.rollback();return res.status(404).json({error:"حساب کارمند پیدا نشد."});}
+    const [created]=await conn.execute("SELECT COUNT(*) AS n FROM work_missions WHERE created_by=?",[id]);
+    if(Number(created[0]?.n||0)>0)await conn.execute("UPDATE work_missions SET created_by=? WHERE created_by=?",[req.session.user.id,id]);
+    await conn.execute("DELETE FROM file_attachments WHERE uploaded_by=?",[id]);
+    await conn.execute("DELETE FROM work_reports WHERE employee_id=?",[id]);
+    await conn.execute("DELETE FROM remote_work_requests WHERE employee_id=?",[id]);
+    await conn.execute("DELETE FROM mission_assignments WHERE employee_id=?",[id]);
+    await conn.execute("DELETE FROM private_messages WHERE sender_id=? OR recipient_id=?",[id,id]);
+    await conn.execute("DELETE FROM auth_sessions WHERE user_id=?",[id]);
+    await conn.execute("DELETE FROM user_google_accounts WHERE user_id=?",[id]);
+    await conn.execute("UPDATE users SET created_by=NULL WHERE created_by=?",[id]);
+    await conn.execute("UPDATE remote_work_requests SET reviewer_id=NULL WHERE reviewer_id=?",[id]);
+    await conn.execute("UPDATE work_reports SET reviewer_id=NULL WHERE reviewer_id=?",[id]);
+    await conn.execute("DELETE FROM users WHERE id=? AND role='employee'",[id]);
+    await conn.commit();
+  }catch(error){await conn.rollback();throw error;}finally{conn.release();}
+  try{
+    await new Promise((resolve,reject)=>sessionStore.all((error,sessions)=>error?reject(error):resolve(sessions||{}))).then(async sessions=>{
+      for(const [sid,data] of Object.entries(sessions)){if(Number(data?.user?.id)===id)await new Promise((resolve,reject)=>sessionStore.destroy(sid,error=>error?reject(error):resolve()));}
+    });
+  }catch(error){console.error("Employee session cleanup failed:",error.message);}
+  await audit(req.session.user.id,"employee_permanently_deleted","user",id,{username:target.username,deletedRelatedData:true});
+  res.json({ok:true,permanentlyDeleted:true});
+});
 app.post("/api/users/:id/status",auth,president,requireCsrf,async(req,res)=>{
   const id=Number(req.params.id),status=String(req.body?.status||"");
   if(!["active","suspended","disabled"].includes(status))return res.status(400).json({error:"وضعیت حساب معتبر نیست."});
