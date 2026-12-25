@@ -39,6 +39,8 @@ services:
       MYSQLHOST: mysql
       MYSQLPORT: 3306
       MYSQL_SSL: "false"
+      # Only for this isolated, non-TLS Docker bridge. Use TLS in shared networks.
+      MYSQL_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
       CLAMAV_HOST: clamav
       CLAMAV_PORT: 3310
       REQUIRE_ANTIVIRUS_SCAN: "true"
