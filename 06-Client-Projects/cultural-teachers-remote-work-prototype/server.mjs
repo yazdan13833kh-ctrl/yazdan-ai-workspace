@@ -418,8 +418,8 @@ app.get("/api/archive",auth,president,async(req,res)=>{
   const from=String(req.query.from||"");
   const to=String(req.query.to||"");
   if(!allowedKinds.has(kind))return res.status(400).json({error:"نوع خروجی انتخاب‌شده معتبر نیست."});
-  if(unitRaw&&(!/^\\d+$/.test(unitRaw)||!Number.isSafeInteger(unitId)||unitId<1))return res.status(400).json({error:"واحد انتخاب‌شده معتبر نیست."});
-  if((from&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(from))||(to&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(to)))return res.status(400).json({error:"بازه تاریخ معتبر نیست."});
+  if(unitRaw&&(!/^\d+$/.test(unitRaw)||!Number.isSafeInteger(unitId)||unitId<1))return res.status(400).json({error:"واحد انتخاب‌شده معتبر نیست."});
+  if((from&&!/^\d{4}-\d{2}-\d{2}$/.test(from))||(to&&!/^\d{4}-\d{2}-\d{2}$/.test(to)))return res.status(400).json({error:"بازه تاریخ معتبر نیست."});
   if(from&&to&&from>to)return res.status(400).json({error:"تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد."});
   const like="%"+employee.replace(/[\\%_]/g," ")+"%";
   const reportWhere=[],reportParams=[];
@@ -441,10 +441,8 @@ app.get("/api/archive",auth,president,async(req,res)=>{
   if(kind==="mission")fileWhere.push("f.mission_id IS NOT NULL");
   if(kind==="request")fileWhere.push("f.request_id IS NOT NULL");
   const attachments=[];
-  if(kind!=="report"||true){
-    const [rows]=await db.execute(`SELECT f.id,f.report_id,f.request_id,f.mission_id,f.original_name,f.mime_type,f.file_size,f.scan_status,f.created_at,owner.first_name,owner.last_name,owner.unit_id,ou.name AS unit_name,CASE WHEN f.mission_id IS NOT NULL THEN 'خروجی مأموریت' WHEN f.request_id IS NOT NULL THEN 'پیوست درخواست دورکاری' ELSE 'فایل پیوست گزارش' END AS output_type,COALESCE(w.title,m.title,CONCAT('درخواست دورکاری شماره ',r.id)) AS related_title FROM file_attachments f LEFT JOIN work_reports w ON w.id=f.report_id LEFT JOIN remote_work_requests r ON r.id=f.request_id LEFT JOIN mission_assignments ma ON ma.mission_id=f.mission_id AND ma.employee_id=f.uploaded_by LEFT JOIN work_missions m ON m.id=f.mission_id JOIN users owner ON owner.id=COALESCE(w.employee_id,r.employee_id,ma.employee_id,f.uploaded_by) LEFT JOIN organizational_units ou ON ou.id=owner.unit_id ${fileWhere.length?"WHERE "+fileWhere.join(" AND "):""} ORDER BY f.created_at DESC LIMIT 300`,fileParams);
-    attachments.push(...rows);
-  }
+  const [attachmentRows]=await db.execute(`SELECT f.id,f.report_id,f.request_id,f.mission_id,f.original_name,f.mime_type,f.file_size,f.scan_status,f.created_at,owner.first_name,owner.last_name,owner.unit_id,ou.name AS unit_name,CASE WHEN f.mission_id IS NOT NULL THEN 'خروجی مأموریت' WHEN f.request_id IS NOT NULL THEN 'پیوست درخواست دورکاری' ELSE 'فایل پیوست گزارش' END AS output_type,COALESCE(w.title,m.title,CONCAT('درخواست دورکاری شماره ',r.id)) AS related_title FROM file_attachments f LEFT JOIN work_reports w ON w.id=f.report_id LEFT JOIN remote_work_requests r ON r.id=f.request_id LEFT JOIN mission_assignments ma ON ma.mission_id=f.mission_id AND ma.employee_id=f.uploaded_by LEFT JOIN work_missions m ON m.id=f.mission_id JOIN users owner ON owner.id=COALESCE(w.employee_id,r.employee_id,ma.employee_id,f.uploaded_by) LEFT JOIN organizational_units ou ON ou.id=owner.unit_id ${fileWhere.length?"WHERE "+fileWhere.join(" AND "):""} ORDER BY f.created_at DESC LIMIT 300`,fileParams);
+  attachments.push(...attachmentRows);
   const [units]=await db.execute("SELECT id,name FROM organizational_units WHERE is_active=1 ORDER BY name");
   let unreadCount=0;
   if(kind==="all"||kind==="report"){
