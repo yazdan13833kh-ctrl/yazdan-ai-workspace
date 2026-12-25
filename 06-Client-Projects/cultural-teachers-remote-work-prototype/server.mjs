@@ -443,7 +443,7 @@ app.get("/api/archive",auth,president,async(req,res)=>{
   if(from){reportWhere.push("DATE(w.created_at)>=?");reportParams.push(from);}
   if(to){reportWhere.push("DATE(w.created_at)<=?");reportParams.push(to);}
   let reports=[];
-  if(kind==="all"||kind==="report"){
+  if((kind==="all"||kind==="report")&&(!status||["submitted","under_review","accepted","revision_requested"].includes(status))){
     const [rows]=await db.execute(`SELECT w.id,w.employee_id,w.title,w.report_date,w.description,w.progress_percent,w.results,w.notes,w.status,w.review_comment,w.created_at,u.first_name,u.last_name,u.username,ou.name AS unit_name,(SELECT MAX(v.created_at) FROM audit_logs v WHERE v.actor_id=? AND v.action='president_viewed' AND v.entity_type='work_report' AND v.entity_id=w.id) AS president_seen_at,(SELECT COUNT(*) FROM file_attachments f WHERE f.report_id=w.id) AS attachment_count FROM work_reports w JOIN users u ON u.id=w.employee_id LEFT JOIN organizational_units ou ON ou.id=u.unit_id ${reportWhere.length?"WHERE "+reportWhere.join(" AND "):""} ORDER BY w.created_at DESC LIMIT 250`,[req.session.user.id,...reportParams]);
     reports=rows;
   }
@@ -463,7 +463,7 @@ app.get("/api/archive",auth,president,async(req,res)=>{
   attachments.push(...attachmentRows);
 
   let missionOutputs=[];
-  if(kind==="all"||kind==="mission"){
+  if((kind==="all"||kind==="mission")&&(!status||["assigned","in_progress","submitted","completed","overdue"].includes(status))){
     const missionWhere=[],missionParams=[];
     if(employeeId){missionWhere.push("a.employee_id=?");missionParams.push(employeeId);}
     if(missionId){missionWhere.push("a.mission_id=?");missionParams.push(missionId);}
