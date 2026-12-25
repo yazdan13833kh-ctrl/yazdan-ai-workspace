@@ -44,7 +44,7 @@ app.use(express.json({ limit: "256kb" }));
 app.use(session({
   name: "farhangian.sid", secret: process.env.SESSION_SECRET || crypto.randomBytes(48).toString("hex"),
   store: sessionStore, resave: false, saveUninitialized: false,
-  cookie: { httpOnly: true, secure: cookieSecure, sameSite: "strict", maxAge: 8 * 60 * 60 * 1000 }
+  cookie: { httpOnly: true, secure: cookieSecure, sameSite: "lax", maxAge: 8 * 60 * 60 * 1000 }
 }));
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: true, legacyHeaders: false });
 const csrfSecret = process.env.CSRF_SECRET || crypto.randomBytes(32).toString("hex");
@@ -157,6 +157,72 @@ app.get("/health/auth",async(_req,res)=>{try{await db.query("SELECT 1");res.set(
   });
 });
 app.get("/api/me",(req,res)=>res.json({user:req.session.user||null}));
+app.get("/api/google/status",auth,president,async(req,res)=>{
+  const configured=!!(process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET&&process.env.GOOGLE_REDIRECT_URI);
+  const [rows]=await db.execute("SELECT email,display_name,connected_at FROM user_google_accounts WHERE user_id=? AND status='connected' LIMIT 1",[req.session.user.id]);
+  res.set("Cache-Control","no-store").json({configured,account:rows[0]||null,scopes:["openid","email","profile"]});
+});
+app.get("/api/google/connect",auth,president,async(req,res,next)=>{
+  const clientId=process.env.GOOGLE_CLIENT_ID||"",clientSecret=process.env.GOOGLE_CLIENT_SECRET||"",redirectUri=process.env.GOOGLE_REDIRECT_URI||"";
+  if(!clientId||!clientSecret||!redirectUri)return res.status(503).json({error:"اتصال گوگل هنوز آماده نیست؛ GOOGLE_CLIENT_ID، GOOGLE_CLIENT_SECRET و GOOGLE_REDIRECT_URI باید در تنظیمات امن سرور ثبت شوند."});
+  let redirect;
+  try{redirect=new URL(redirectUri);}catch{return res.status(503).json({error:"آدرس بازگشت گوگل در سرور معتبر نیست."});}
+  if(redirect.protocol!=="https:"&&redirect.hostname!=="localhost")return res.status(503).json({error:"آدرس بازگشت گوگل باید HTTPS باشد."});
+  const state=crypto.randomBytes(32).toString("base64url");
+  const verifier=crypto.randomBytes(48).toString("base64url");
+  const challenge=crypto.createHash("sha256").update(verifier).digest("base64url");
+  req.session.googleOAuthState=state;
+  req.session.googleCodeVerifier=verifier;
+  req.session.googleOAuthStartedAt=Date.now();
+  req.session.save(err=>{
+    if(err)return next(err);
+    const url=new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    url.searchParams.set("client_id",clientId);
+    url.searchParams.set("redirect_uri",redirectUri);
+    url.searchParams.set("response_type","code");
+    url.searchParams.set("scope","openid email profile");
+    url.searchParams.set("state",state);
+    url.searchParams.set("code_challenge",challenge);
+    url.searchParams.set("code_challenge_method","S256");
+    url.searchParams.set("prompt","select_account");
+    url.searchParams.set("include_granted_scopes","false");
+    url.searchParams.set("access_type","online");
+    res.redirect(302,url.toString());
+  });
+});
+app.get("/auth/google/callback",async(req,res,next)=>{
+  const fail=(reason)=>res.redirect(303,"/?google=error");
+  if(req.query.error)return fail("consent_denied");
+  const expected=String(req.session?.googleOAuthState||""),supplied=String(req.query.state||"");
+  const verifier=String(req.session?.googleCodeVerifier||"");
+  const started=Number(req.session?.googleOAuthStartedAt||0);
+  delete req.session.googleOAuthState;delete req.session.googleCodeVerifier;delete req.session.googleOAuthStartedAt;
+  if(!req.session?.user||req.session.user.role!=="president"||!expected||!supplied||expected.length!==supplied.length||!crypto.timingSafeEqual(Buffer.from(expected),Buffer.from(supplied))||!verifier||!started||Date.now()-started>10*60*1000)return fail("invalid_state");
+  const code=String(req.query.code||"");
+  if(!code)return fail("missing_code");
+  const clientId=process.env.GOOGLE_CLIENT_ID||"",clientSecret=process.env.GOOGLE_CLIENT_SECRET||"",redirectUri=process.env.GOOGLE_REDIRECT_URI||"";
+  if(!clientId||!clientSecret||!redirectUri)return fail("not_configured");
+  try{
+    const body=new URLSearchParams({code,client_id:clientId,client_secret:clientSecret,redirect_uri:redirectUri,grant_type:"authorization_code",code_verifier:verifier});
+    const tokenResponse=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
+    const tokenData=await tokenResponse.json();
+    if(!tokenResponse.ok||!tokenData.id_token)throw new Error("Google token exchange failed");
+    const verifyUrl=new URL("https://oauth2.googleapis.com/tokeninfo");
+    verifyUrl.searchParams.set("id_token",tokenData.id_token);
+    const verifyResponse=await fetch(verifyUrl);
+    const identity=await verifyResponse.json();
+    if(!verifyResponse.ok||identity.aud!==clientId||!["accounts.google.com","https://accounts.google.com"].includes(identity.iss)||Number(identity.exp)*1000<=Date.now()||identity.email_verified!=="true"||!identity.sub||!identity.email)throw new Error("Google identity validation failed");
+    await db.execute("INSERT INTO user_google_accounts (user_id,google_sub,email,display_name,status,connected_at) VALUES (?,?,?,?, 'connected',NOW()) ON DUPLICATE KEY UPDATE google_sub=VALUES(google_sub),email=VALUES(email),display_name=VALUES(display_name),status='connected',connected_at=NOW()",[req.session.user.id,String(identity.sub),String(identity.email).toLowerCase(),String(identity.name||"").slice(0,200)||null]);
+    await audit(req.session.user.id,"google_account_connected","google_account",req.session.user.id,{email:String(identity.email).toLowerCase(),scopes:"openid email profile"});
+    res.redirect(303,"/?google=connected");
+  }catch(error){console.error("Google OAuth callback failed:",error.message);return fail("token_validation_failed");}
+});
+app.post("/api/google/disconnect",auth,president,requireCsrf,async(req,res)=>{
+  await db.execute("DELETE FROM user_google_accounts WHERE user_id=?",[req.session.user.id]);
+  await audit(req.session.user.id,"google_account_disconnected","google_account",req.session.user.id);
+  res.set("Cache-Control","no-store").json({ok:true});
+});
+
 app.post("/api/login",loginLimiter,requireCsrf,async(req,res)=>{
   const username=String(req.body?.username||"").trim(); const password=String(req.body?.password||"");
   if(!username||!password||username.length>80||password.length>256) return res.status(400).json({error:"نام کاربری یا رمز عبور نامعتبر است."});
@@ -340,6 +406,60 @@ app.post("/api/requests/:id/review",auth,president,requireCsrf,async(req,res)=>{
   const [r]=await db.execute("UPDATE remote_work_requests SET status=?,reviewer_id=?,review_comment=?,reviewed_at=NOW() WHERE id=?",[status,req.session.user.id,comment,Number(req.params.id)]);
   if(!r.affectedRows)return res.status(404).json({error:"درخواست پیدا نشد."});
   await audit(req.session.user.id,"request_reviewed","remote_work_request",Number(req.params.id),{status});
+  res.json({ok:true});
+});
+
+app.get("/api/archive",auth,president,async(req,res)=>{
+  const employee=String(req.query.employee||"").trim().slice(0,100);
+  const unitRaw=String(req.query.unit||"").trim();
+  const unitId=unitRaw?Number(unitRaw):null;
+  const kind=String(req.query.kind||"all");
+  const allowedKinds=new Set(["all","report","file","mission","request"]);
+  const from=String(req.query.from||"");
+  const to=String(req.query.to||"");
+  if(!allowedKinds.has(kind))return res.status(400).json({error:"نوع خروجی انتخاب‌شده معتبر نیست."});
+  if(unitRaw&&(!/^\\d+$/.test(unitRaw)||!Number.isSafeInteger(unitId)||unitId<1))return res.status(400).json({error:"واحد انتخاب‌شده معتبر نیست."});
+  if((from&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(from))||(to&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(to)))return res.status(400).json({error:"بازه تاریخ معتبر نیست."});
+  if(from&&to&&from>to)return res.status(400).json({error:"تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد."});
+  const like="%"+employee.replace(/[\\%_]/g," ")+"%";
+  const reportWhere=[],reportParams=[];
+  if(employee){reportWhere.push("(u.first_name LIKE ? OR u.last_name LIKE ? OR CONCAT(u.first_name,' ',u.last_name) LIKE ? OR w.title LIKE ?)");reportParams.push(like,like,like,like);}
+  if(unitId){reportWhere.push("u.unit_id=?");reportParams.push(unitId);}
+  if(from){reportWhere.push("DATE(w.created_at)>=?");reportParams.push(from);}
+  if(to){reportWhere.push("DATE(w.created_at)<=?");reportParams.push(to);}
+  let reports=[];
+  if(kind==="all"||kind==="report"){
+    const [rows]=await db.execute(`SELECT w.id,w.employee_id,w.title,w.report_date,w.description,w.progress_percent,w.results,w.notes,w.status,w.review_comment,w.created_at,u.first_name,u.last_name,u.username,ou.name AS unit_name,(SELECT MAX(v.created_at) FROM audit_logs v WHERE v.actor_id=? AND v.action='president_viewed' AND v.entity_type='work_report' AND v.entity_id=w.id) AS president_seen_at,(SELECT COUNT(*) FROM file_attachments f WHERE f.report_id=w.id) AS attachment_count FROM work_reports w JOIN users u ON u.id=w.employee_id LEFT JOIN organizational_units ou ON ou.id=u.unit_id ${reportWhere.length?"WHERE "+reportWhere.join(" AND "):""} ORDER BY w.created_at DESC LIMIT 250`,[req.session.user.id,...reportParams]);
+    reports=rows;
+  }
+  const fileWhere=[],fileParams=[];
+  if(employee){fileWhere.push("(owner.first_name LIKE ? OR owner.last_name LIKE ? OR CONCAT(owner.first_name,' ',owner.last_name) LIKE ? OR f.original_name LIKE ?)");fileParams.push(like,like,like,like);}
+  if(unitId){fileWhere.push("owner.unit_id=?");fileParams.push(unitId);}
+  if(from){fileWhere.push("DATE(f.created_at)>=?");fileParams.push(from);}
+  if(to){fileWhere.push("DATE(f.created_at)<=?");fileParams.push(to);}
+  if(kind==="report")fileWhere.push("f.report_id IS NOT NULL");
+  if(kind==="mission")fileWhere.push("f.mission_id IS NOT NULL");
+  if(kind==="request")fileWhere.push("f.request_id IS NOT NULL");
+  const attachments=[];
+  if(kind!=="report"||true){
+    const [rows]=await db.execute(`SELECT f.id,f.report_id,f.request_id,f.mission_id,f.original_name,f.mime_type,f.file_size,f.scan_status,f.created_at,owner.first_name,owner.last_name,owner.unit_id,ou.name AS unit_name,CASE WHEN f.mission_id IS NOT NULL THEN 'خروجی مأموریت' WHEN f.request_id IS NOT NULL THEN 'پیوست درخواست دورکاری' ELSE 'فایل پیوست گزارش' END AS output_type,COALESCE(w.title,m.title,CONCAT('درخواست دورکاری شماره ',r.id)) AS related_title FROM file_attachments f LEFT JOIN work_reports w ON w.id=f.report_id LEFT JOIN remote_work_requests r ON r.id=f.request_id LEFT JOIN mission_assignments ma ON ma.mission_id=f.mission_id AND ma.employee_id=f.uploaded_by LEFT JOIN work_missions m ON m.id=f.mission_id JOIN users owner ON owner.id=COALESCE(w.employee_id,r.employee_id,ma.employee_id,f.uploaded_by) LEFT JOIN organizational_units ou ON ou.id=owner.unit_id ${fileWhere.length?"WHERE "+fileWhere.join(" AND "):""} ORDER BY f.created_at DESC LIMIT 300`,fileParams);
+    attachments.push(...rows);
+  }
+  const [units]=await db.execute("SELECT id,name FROM organizational_units WHERE is_active=1 ORDER BY name");
+  let unreadCount=0;
+  if(kind==="all"||kind==="report"){
+    const [unread]=await db.execute(`SELECT COUNT(*) AS n FROM work_reports w JOIN users u ON u.id=w.employee_id ${reportWhere.length?"WHERE "+reportWhere.join(" AND ")+" AND ":"WHERE "}NOT EXISTS (SELECT 1 FROM audit_logs v WHERE v.actor_id=? AND v.action='president_viewed' AND v.entity_type='work_report' AND v.entity_id=w.id)`,[...reportParams,req.session.user.id]);
+    unreadCount=Number(unread[0]?.n||0);
+  }
+  res.set("Cache-Control","no-store").json({reports,attachments,units,unreadCount});
+});
+app.post("/api/archive/reports/:id/viewed",auth,president,requireCsrf,async(req,res)=>{
+  const id=Number(req.params.id);
+  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:"شناسه گزارش معتبر نیست."});
+  const [rows]=await db.execute("SELECT id FROM work_reports WHERE id=? LIMIT 1",[id]);
+  if(!rows.length)return res.status(404).json({error:"گزارش پیدا نشد."});
+  const [seen]=await db.execute("SELECT id FROM audit_logs WHERE actor_id=? AND action='president_viewed' AND entity_type='work_report' AND entity_id=? LIMIT 1",[req.session.user.id,id]);
+  if(!seen.length)await audit(req.session.user.id,"president_viewed","work_report",id);
   res.json({ok:true});
 });
 app.get("/api/reports",auth,async(req,res)=>{
