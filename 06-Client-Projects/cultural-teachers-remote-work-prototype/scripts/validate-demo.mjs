@@ -70,7 +70,7 @@ if (!server.includes('req.session.save(err=>') || !server.includes('ADMIN_INITIA
     !server.includes('mammoth.convertToHtml') || !server.includes('ExcelJS.Workbook') || !server.includes('excelCellStyle(cell)') ||
     !server.includes('Account self-check:') || !server.includes('50*1024*1024') || !server.includes('350*1024*1024') || !server.includes('app.get("/api/exports/"+kind+".xlsx"') ||
     !server.includes('app.get("/api/exports/"+kind+"/print"') || !server.includes('app.get("/api/dashboard/summary"') || !server.includes('app.get("/api/messages/unread-count"') || !server.includes('app.post("/api/missions/:id/submit"') ||
-    !server.includes('app.get("/api/archive",auth,president') || !server.includes('app.get("/api/google/connect",auth,president') || !server.includes('app.get("/auth/google/callback"') ||
+    !server.includes('app.get("/api/archive",auth,president') || !server.includes('app.get("/api/google/connect",auth,president') || !server.includes('app.get("/auth/google/callback"') || !server.includes('app.get("/archive.js"') ||
     !server.includes('app.post("/api/users/:id/status"') || !server.includes('app.post("/api/users/:id/reset-password"') || !packageJson.dependencies.mammoth || !packageJson.dependencies["sanitize-html"]) {
   throw new Error("CSRF session persistence or secure account provisioning is missing.");
 }
