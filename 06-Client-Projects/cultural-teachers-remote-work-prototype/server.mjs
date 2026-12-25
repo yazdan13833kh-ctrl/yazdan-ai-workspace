@@ -331,7 +331,7 @@ app.post("/api/president/account",auth,president,requireCsrf,async(req,res)=>{
   await audit(account.id,"president_account_updated","user",account.id,{usernameChanged:account.username!==newUsername,passwordChanged:!!newPassword});
   res.json({ok:true,username:newUsername,passwordChanged:!!newPassword});
 });
-app.put("/api/president/profile",auth,president,requireCsrf,async(req,res)=>{
+app.post("/api/president/profile",auth,president,requireCsrf,async(req,res)=>{
   const firstName=String(req.body?.firstName||"").trim();
   const lastName=String(req.body?.lastName||"").trim();
   const jobTitle=String(req.body?.jobTitle||"").trim();
