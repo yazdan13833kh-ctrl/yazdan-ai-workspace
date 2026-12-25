@@ -206,7 +206,7 @@ CREATE TABLE IF NOT EXISTS app_settings (
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- A president's linked Google identity. No Gmail mailbox access or OAuth tokens are stored.
+-- Each user's own Gmail identity; refresh tokens are encrypted at application level and used only for password-reset messages.
 CREATE TABLE IF NOT EXISTS user_google_accounts (
   user_id BIGINT UNSIGNED NOT NULL,
   google_sub VARCHAR(255) NOT NULL,
@@ -214,8 +214,22 @@ CREATE TABLE IF NOT EXISTS user_google_accounts (
   display_name VARCHAR(200) NULL,
   status ENUM('connected','disconnected') NOT NULL DEFAULT 'connected',
   connected_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  refresh_token_ciphertext VARBINARY(2048) NULL,
+  granted_scopes VARCHAR(1000) NULL,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id),
   UNIQUE KEY uq_google_accounts_sub (google_sub),
   CONSTRAINT fk_google_accounts_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS password_reset_codes (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  code_hash BINARY(32) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY ix_password_reset_user_expiry (user_id,expires_at),
+  CONSTRAINT fk_password_reset_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
