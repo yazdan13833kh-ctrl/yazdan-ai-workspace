@@ -198,16 +198,17 @@ app.post("/api/president/account",auth,president,requireCsrf,async(req,res)=>{
 app.get("/api/dashboard/summary",auth,async(req,res)=>{
   const isPresident=req.session.user.role==="president",id=req.session.user.id;
   if(isPresident){
-    const [[employees],[pending],[approved],[reports],[totalRequests],[totalReports],[latest]]=await Promise.all([
+    const [[employees],[pending],[approved],[reports],[totalRequests],[totalReports],[latest],[latestWorkReports]]=await Promise.all([
       db.execute("SELECT COUNT(*) AS n FROM users WHERE role='employee' AND account_status='active'"),
       db.execute("SELECT COUNT(*) AS n FROM remote_work_requests WHERE status='pending'"),
       db.execute("SELECT COUNT(*) AS n FROM remote_work_requests WHERE status='approved'"),
       db.execute("SELECT COUNT(*) AS n FROM work_reports WHERE status IN ('submitted','under_review')"),
       db.execute("SELECT COUNT(*) AS n FROM remote_work_requests"),
       db.execute("SELECT COUNT(*) AS n FROM work_reports"),
-      db.execute("SELECT r.id,u.first_name,u.last_name,ou.name AS unit_name,r.reason_category,r.start_date,r.end_date,r.status FROM remote_work_requests r JOIN users u ON u.id=r.employee_id LEFT JOIN organizational_units ou ON ou.id=u.unit_id ORDER BY r.submitted_at DESC LIMIT 5")
+      db.execute("SELECT r.id,u.first_name,u.last_name,ou.name AS unit_name,r.reason_category,r.start_date,r.end_date,r.status FROM remote_work_requests r JOIN users u ON u.id=r.employee_id LEFT JOIN organizational_units ou ON ou.id=u.unit_id ORDER BY r.submitted_at DESC LIMIT 5"),
+      db.execute("SELECT w.id,w.title,w.report_date,w.status,w.created_at,u.first_name,u.last_name FROM work_reports w JOIN users u ON u.id=w.employee_id WHERE w.status IN ('submitted','under_review') ORDER BY w.created_at DESC LIMIT 5")
     ]);
-    return res.json({role:"president",stats:{employees:employees[0].n,pending:pending[0].n,approved:approved[0].n,reports:reports[0].n,totalRequests:totalRequests[0].n,totalReports:totalReports[0].n},latest});
+    return res.json({role:"president",stats:{employees:employees[0].n,pending:pending[0].n,approved:approved[0].n,reports:reports[0].n,totalRequests:totalRequests[0].n,totalReports:totalReports[0].n},latest,latestWorkReports});
   }
   const [[total],[pending],[approved],[reports],[latest]]=await Promise.all([
     db.execute("SELECT COUNT(*) AS n FROM remote_work_requests WHERE employee_id=?",[id]),
