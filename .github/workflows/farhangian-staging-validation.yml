@@ -30,6 +30,6 @@ jobs:
         with:
           node-version: "22"
       - name: Check backend and archive script syntax
-        run: node --check server.mjs && node --check archive.js
+        run: node --check server.mjs && node --check archive.js && node --check outputs.js
       - name: Validate application structure and inline JavaScript
         run: node scripts/validate-demo.mjs
