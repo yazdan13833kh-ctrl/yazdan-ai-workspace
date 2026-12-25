@@ -11,7 +11,7 @@ if [[ ! "$MYSQLPASSWORD" =~ ^[A-Za-z0-9._-]+$ ]]; then
 fi
 BACKUP_DIR="./backups"
 RETENTION_DAYS=14
-MYSQLPORT=3306
+MYSQLPORT="${MYSQLPORT:-3306}"
 mkdir -p "$BACKUP_DIR"
 chmod 700 "$BACKUP_DIR"
 cnf="$(mktemp)"
