@@ -238,6 +238,7 @@ app.post("/api/users",auth,president,requireCsrf,async(req,res)=>{
     res.status(201).json({id:r.insertId,username,mustChangePassword:true});
   } catch(e) { if(e.code==="ER_DUP_ENTRY")return res.status(409).json({error:"این نام کاربری قبلاً ثبت شده است."}); throw e; }
 });
+app.post("/api/users/:id/delete",auth,president,requireCsrf,async(req,res)=>{const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<=0)return res.status(400).json({error:"شناسه کارمند نامعتبر است."});const [target]=await db.execute("SELECT id,role,username,account_status FROM users WHERE id=? LIMIT 1",[id]);if(!target.length||target[0].role!=="employee")return res.status(404).json({error:"حساب کارمند پیدا نشد."});if(target[0].account_status==="disabled")return res.json({ok:true,alreadyDisabled:true});await db.execute("UPDATE users SET account_status='disabled' WHERE id=? AND role='employee'",[id]);await audit(req.session.user.id,"employee_disabled","user",id,{username:target[0].username,reason:"president_requested_removal"});res.json({ok:true,accountStatus:"disabled",historyPreserved:true});});
 app.post("/api/users/:id/status",auth,president,requireCsrf,async(req,res)=>{
   const id=Number(req.params.id),status=String(req.body?.status||"");
   if(!["active","suspended","disabled"].includes(status))return res.status(400).json({error:"وضعیت حساب معتبر نیست."});
