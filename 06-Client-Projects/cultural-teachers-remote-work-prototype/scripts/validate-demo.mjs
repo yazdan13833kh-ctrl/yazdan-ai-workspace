@@ -47,6 +47,11 @@ const required = [
   'id="employeeArchiveList"',
   'id="googleAccountPanel"',
   'src="./archive.js"',
+  'id="presidentOutputFilters"',
+  'id="outputEmployee"',
+  'id="outputMission"',
+  'id="presidentOutputList"',
+  'src="./outputs.js"',
   'async function loadAttachments()',
   'async function loadAttachmentReports()',
   'async function loadApiMissions()',
@@ -90,6 +95,7 @@ if (!worker.includes("CACHE_NAME") || !worker.includes("caches.match")) {
 }
 const script = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).join("\n");
 execFileSync(process.execPath, ["--check", path.join(root, "archive.js")], { stdio: "inherit" });
+execFileSync(process.execPath, ["--check", path.join(root, "outputs.js")], { stdio: "inherit" });
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "farhangian-demo-"));
 const tempFile = path.join(tempDir, "inline.js");
 try {
