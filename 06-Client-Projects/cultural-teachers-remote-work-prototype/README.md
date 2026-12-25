@@ -61,3 +61,9 @@
 
 ## آزمون
 `npm run check` نحو سرور و اسکریپت‌های رابط را بررسی می‌کند. گردش‌کار GitHub Actions همین بررسی را برای شاخه `prototype/university-remote-work` اجرا می‌کند.
+
+
+## بسته استقرار خودمیزبان
+- `Dockerfile`, `docker-compose.yml`, `install.sh` و `deployment/nginx/farhangian.conf` برای نصب مستقل روی Linux اضافه شده‌اند.
+- راهنماها: `INSTALL.md`, `CONNECTION_GUIDE.html`, `SECURITY_NOTES.md`, `PROJECT_AUDIT.md`, `TEST_REPORT.md`.
+- پیش از استفاده عملیاتی، تمام آزمون‌های باز در TEST_REPORT.md باید اجرا و تأیید شوند. این بسته به‌تنهایی به معنی پذیرش رسمی یا آماده بودن برای داده واقعی نیست.
