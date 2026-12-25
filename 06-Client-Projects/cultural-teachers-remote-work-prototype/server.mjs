@@ -473,7 +473,7 @@ app.get("/api/notifications/counts",auth,async(req,res)=>{
   const [[msg]]=await db.execute("SELECT COUNT(*) AS n FROM private_messages WHERE recipient_id=? AND read_at IS NULL",[id]);
   if(req.session.user.role==="president"){
     const [[out]]=await db.execute("SELECT COUNT(*) AS n FROM mission_assignments WHERE status='submitted' AND president_seen_at IS NULL");
-    const [[reqs]]=await db.execute("SELECT COUNT(*) AS n FROM remote_work_requests WHERE status IN ('pending','needs_revision')");
+    const [[reqs]]=await db.execute("SELECT COUNT(*) AS n FROM remote_work_requests WHERE status IN ('pending','revision_requested') AND president_seen_at IS NULL");
     const outputs=Number(out.n||0),messages=Number(msg.n||0),requests=Number(reqs.n||0);
     return res.set("Cache-Control","no-store").json({messages,outputs,missions:outputs,requests,total:messages+outputs+requests});
   }
@@ -481,6 +481,7 @@ app.get("/api/notifications/counts",auth,async(req,res)=>{
   const m=Number(msg.n||0),ms=Number(missions.n||0);
   res.set("Cache-Control","no-store").json({messages:m,missions:ms,outputs:0,requests:0,total:m+ms});
 });
+app.post("/api/requests/seen",auth,president,requireCsrf,async(_req,res)=>{await db.execute("UPDATE remote_work_requests SET president_seen_at=NOW() WHERE status IN ('pending','revision_requested') AND president_seen_at IS NULL");res.json({ok:true});});
 app.post("/api/missions/seen",auth,requireCsrf,async(req,res)=>{if(req.session.user.role!=="employee")return res.status(403).json({error:"دسترسی مجاز نیست."});await db.execute("UPDATE mission_assignments SET employee_seen_at=NOW() WHERE employee_id=? AND status IN ('assigned','in_progress') AND employee_seen_at IS NULL",[req.session.user.id]);res.json({ok:true});});
 app.post("/api/missions/outputs/seen",auth,president,requireCsrf,async(_req,res)=>{await db.execute("UPDATE mission_assignments SET president_seen_at=NOW() WHERE status='submitted' AND president_seen_at IS NULL");res.json({ok:true});});
 app.get("/api/messages/unread-count",auth,async(req,res)=>{
