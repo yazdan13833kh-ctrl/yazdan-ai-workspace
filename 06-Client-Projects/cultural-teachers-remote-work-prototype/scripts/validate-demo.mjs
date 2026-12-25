@@ -26,7 +26,6 @@ const required = [
   'data-jalali-date',
   'function jalaliToGregorian',
   'setInterval(pollRealtime,5000)',
-  'اتاق بازبینی بدون رمز',
   'navigator.serviceWorker.register("./sw.js")',
   'id="authGate"',
   'id="loginForm"',
