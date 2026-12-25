@@ -457,6 +457,13 @@ app.post("/api/missions/:id/submit",auth,requireCsrf,async(req,res)=>{
   await audit(req.session.user.id,"mission_output_submitted","mission_assignment",missionId,{hasNote:!!note});
   res.json({ok:true,status:"submitted"});
 });
+app.get("/api/notifications",auth,async(req,res)=>{
+  const id=req.session.user.id;
+  const [rows]=await db.execute(req.session.user.role==="president"
+    ? "SELECT * FROM (SELECT 'message' AS kind,pm.id, 'پیام جدید' AS title,LEFT(pm.body,180) AS body,pm.created_at,'messages' AS target FROM private_messages pm WHERE pm.recipient_id=? AND pm.read_at IS NULL UNION ALL SELECT 'mission_submission' AS kind,a.id,m.title,CONCAT(u.first_name,' ',u.last_name,' · خروجی مأموریت را ارسال کرده است') AS body,a.submitted_at AS created_at,'missions' AS target FROM mission_assignments a JOIN work_missions m ON m.id=a.mission_id JOIN users u ON u.id=a.employee_id WHERE a.status='submitted') notices ORDER BY created_at DESC LIMIT 50"
+    : "SELECT * FROM (SELECT 'message' AS kind,pm.id,'پیام جدید' AS title,LEFT(pm.body,180) AS body,pm.created_at,'messages' AS target FROM private_messages pm WHERE pm.recipient_id=? AND pm.read_at IS NULL UNION ALL SELECT 'mission' AS kind,m.id,m.title,CONCAT('مهلت انجام: ',DATE_FORMAT(m.due_at,'%Y-%m-%d'),' · مأموریت جدید برای شما ابلاغ شده است') AS body,m.created_at,'missions' AS target FROM mission_assignments a JOIN work_missions m ON m.id=a.mission_id WHERE a.employee_id=? AND a.status IN ('assigned','in_progress')) notices ORDER BY created_at DESC LIMIT 50",req.session.user.role==="president"?[id]:[id,id]);
+  res.set("Cache-Control","no-store").json({notifications:rows});
+});
 app.get("/api/messages/unread-count",auth,async(req,res)=>{
   const [rows]=await db.execute("SELECT COUNT(*) AS n FROM private_messages WHERE recipient_id=? AND read_at IS NULL",[req.session.user.id]);
   res.set("Cache-Control","no-store").json({unreadCount:Number(rows[0]?.n||0)});
