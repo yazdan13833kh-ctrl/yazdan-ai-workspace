@@ -217,7 +217,7 @@ app.get("/api/users",auth,president,async(req,res)=>{
 app.post("/api/users",auth,president,requireCsrf,async(req,res)=>{
   const b=req.body||{}, username=String(b.username||"").trim(), first=String(b.firstName||"").trim(), last=String(b.lastName||"").trim();
   if(!/^[A-Za-z0-9_-]{4,80}$/.test(username)||!first||!last||!["employee"].includes(b.role||"employee")) return res.status(400).json({error:"اطلاعات حساب کارمند کامل یا معتبر نیست."});
-  const initial=String(b.initialPassword||"0000"); if(initial.length<4||initial.length>128)return res.status(400).json({error:"رمز موقت نامعتبر است."});
+  const initial=String(b.initialPassword||""); if(initial.length<4||initial.length>128)return res.status(400).json({error:"رمز موقت نامعتبر است."});
   const hash=await argon2.hash(initial,{type:argon2.argon2id});
   let unitId=b.unitId||null;
   if(!unitId && b.unitName){const [units]=await db.execute("SELECT id FROM organizational_units WHERE name=? LIMIT 1",[String(b.unitName).trim()]);if(units.length)unitId=units[0].id;else{const [unit]=await db.execute("INSERT INTO organizational_units(name) VALUES (?)",[String(b.unitName).trim()]);unitId=unit.insertId;}}
