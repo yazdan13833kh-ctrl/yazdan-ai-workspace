@@ -258,32 +258,42 @@ app.post("/api/users/:id/reset-password",auth,president,requireCsrf,async(req,re
 });
 app.post("/api/users/import",auth,president,requireCsrf,upload.single("file"),async(req,res)=>{
   if(!req.file) return res.status(400).json({error:"فایل Excel با پسوند .xlsx انتخاب کنید."});
-  const workbook=new ExcelJS.Workbook();
-  await workbook.xlsx.load(req.file.buffer);
-  const sheet=workbook.worksheets[0];
-  if(!sheet || sheet.rowCount<2) return res.status(400).json({error:"فایل خالی است یا ردیف داده ندارد."});
-  const headers={};
-  sheet.getRow(1).eachCell((cell,col)=>{headers[String(cell.value||"").trim().toLowerCase()]=col;});
-  const requiredHeaders=["username","firstname","lastname"];
-  if(requiredHeaders.some(h=>!headers[h])) return res.status(400).json({error:"ستون‌های الزامی فایل: username, firstName, lastName"});
+  const workbook=new ExcelJS.Workbook();await workbook.xlsx.load(req.file.buffer);
+  const sheet=workbook.worksheets[0];if(!sheet||sheet.rowCount<2)return res.status(400).json({error:"فایل خالی است یا ردیف داده ندارد."});
+  const norm=v=>String(v||"").trim().toLowerCase().replace(/[\u200c\s_\-]+/g,"").replace(/[ي]/g,"ی").replace(/[ك]/g,"ک");
+  const aliases={
+    firstname:["firstname","نام","نامکارمند","نامکارمند"],lastname:["lastname","نامخانوادگی","نام خانوادگی","نامخانوادگي"],
+    phone:["phone","mobile","phonenumber","شمارهتماس","شمارهتلفن","موبایل","تلفن همراه"],
+    nationalid:["nationalid","nationalcode","کدملی","کد ملی","شمارهملی"],
+    jobtitle:["jobtitle","position","title","سمت","سمتسازمانی","عنوانشغلی"],
+    unit:["unit","department","واحد","اداره"]
+  };
+  const headers={};sheet.getRow(1).eachCell((cell,col)=>{headers[norm(cell.text||cell.value)]=col;});
+  const findHeader=key=>aliases[key].map(norm).map(k=>headers[k]).find(Boolean);
+  const cols={};for(const key of Object.keys(aliases))cols[key]=findHeader(key);
+  const missing=["firstname","lastname","phone","nationalid","jobtitle"].filter(k=>!cols[k]);
+  if(missing.length)return res.status(400).json({error:"ستون‌های لازم پیدا نشد: نام، نام خانوادگی، شماره تماس، کد ملی و سمت."});
+  const keyHex=process.env.PII_ENCRYPTION_KEY||"";
+  if(!/^[0-9a-f]{64}$/i.test(keyHex))return res.status(503).json({error:"کلید رمزنگاری اطلاعات هویتی روی سرور تنظیم نشده است؛ ورود گروهی متوقف شد."});
   const conn=await db.getConnection();let created=0,skipped=0;const errors=[],credentials=[];
   try{
     await conn.beginTransaction();
     for(let n=2;n<=sheet.rowCount;n++){
-      const row=sheet.getRow(n);
-      const value=(key)=>headers[key]?String(row.getCell(headers[key]).text||"").trim():"";
-      const username=value("username"),firstName=value("firstname"),lastName=value("lastname"),jobTitle=value("jobtitle"),unitName=value("unit"),phone=value("phone"),birthDate=value("dateofbirth");
-      if(!username&&!firstName&&!lastName)continue;
-      if(!/^[A-Za-z0-9_-]{4,80}$/.test(username)||!firstName||!lastName){skipped++;errors.push("ردیف "+n+": نام کاربری یا نام و نام خانوادگی نامعتبر");continue;}
-      let unitId=null;
-      if(unitName){const [units]=await conn.execute("SELECT id FROM organizational_units WHERE name=? LIMIT 1",[unitName]);if(units.length)unitId=units[0].id;else{const [u]=await conn.execute("INSERT INTO organizational_units(name) VALUES (?)",[unitName]);unitId=u.insertId;}}
+      const row=sheet.getRow(n),value=k=>cols[k]?String(row.getCell(cols[k]).text||"").trim():"";
+      const firstName=value("firstname"),lastName=value("lastname"),phone=value("phone").replace(/[\s-]/g,""),nationalId=value("nationalid").replace(/[\s-]/g,""),jobTitle=value("jobtitle"),unitName=value("unit");
+      if(!firstName&&!lastName&&!phone&&!nationalId&&!jobTitle)continue;
+      if(!firstName||!lastName||!jobTitle||!/^[0-9]{10}$/.test(nationalId)||!/^\+?[0-9]{10,15}$/.test(phone)){skipped++;errors.push("ردیف "+n+": یکی از اطلاعات نام، نام خانوادگی، شماره تماس، کد ملی یا سمت ناقص/نامعتبر است.");continue;}
+      const nationalHash=crypto.createHmac("sha256",Buffer.from(keyHex,"hex")).update(nationalId).digest();
+      const [duplicate]=await conn.execute("SELECT id FROM users WHERE national_id_hmac=? LIMIT 1",[nationalHash]);
+      if(duplicate.length){skipped++;errors.push("ردیف "+n+": این کد ملی قبلاً در سامانه ثبت شده است.");continue;}
+      let unitId=null;if(unitName){const [units]=await conn.execute("SELECT id FROM organizational_units WHERE name=? LIMIT 1",[unitName]);if(units.length)unitId=units[0].id;else{const [u]=await conn.execute("INSERT INTO organizational_units(name) VALUES (?)",[unitName]);unitId=u.insertId;}}
       try{
-        const initialPassword=crypto.randomBytes(18).toString("base64url");
-        const initialHash=await argon2.hash(initialPassword,{type:argon2.argon2id});
-        const phoneCipher=phone?encryptPii(phone):null,dobCipher=birthDate?encryptPii(birthDate):null;
-        await conn.execute("INSERT INTO users (unit_id,username,password_hash,role,first_name,last_name,job_title,phone_ciphertext,date_of_birth_ciphertext,account_status,must_change_password,created_by) VALUES (?,?,?,'employee',?,?,?,?,?,'active',1,?)",[unitId,username,initialHash,firstName,lastName,jobTitle,phoneCipher,dobCipher,req.session.user.id]);
+        let username;for(let attempt=0;attempt<5;attempt++){username="EMP"+crypto.randomBytes(5).toString("hex").toUpperCase();const [exists]=await conn.execute("SELECT id FROM users WHERE username=? LIMIT 1",[username]);if(!exists.length)break;username=null;}
+        if(!username)throw new Error("ساخت شناسه کاربری یکتا ممکن نشد.");
+        const initialPassword=crypto.randomBytes(18).toString("base64url"),initialHash=await argon2.hash(initialPassword,{type:argon2.argon2id});
+        await conn.execute("INSERT INTO users (unit_id,username,password_hash,role,first_name,last_name,national_id_ciphertext,national_id_hmac,job_title,phone_ciphertext,account_status,must_change_password,created_by) VALUES (?,?,?,'employee',?,?,?,?,?,?, 'active',1,?)",[unitId,username,initialHash,firstName,lastName,encryptPii(nationalId),nationalHash,jobTitle,encryptPii(phone),req.session.user.id]);
         created++;credentials.push({username,initialPassword});
-      }catch(e){if(e.code==="ER_DUP_ENTRY"){skipped++;errors.push("ردیف "+n+": نام کاربری تکراری");}else throw e;}
+      }catch(e){if(e.code==="ER_DUP_ENTRY"){skipped++;errors.push("ردیف "+n+": کد ملی یا شناسه تکراری است.");}else throw e;}
     }
     await conn.commit();
   }catch(e){await conn.rollback();throw e;}finally{conn.release();}
