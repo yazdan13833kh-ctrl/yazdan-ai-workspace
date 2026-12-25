@@ -40,7 +40,7 @@ const required = [
   'async function loadAttachments()',
   'async function loadAttachmentReports()',
   'async function loadApiMissions()',
-  'بازنشانی رمز',
+  'تعیین رمز موقت',
   '/api/exports/reports.xlsx',
   '/api/exports/requests.xlsx'
 ];
