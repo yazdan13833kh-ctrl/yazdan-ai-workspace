@@ -91,6 +91,8 @@ async function migrate() {
     await conn.query("ALTER TABLE file_attachments MODIFY scan_status ENUM('pending','validated','clean','blocked','failed') NOT NULL DEFAULT 'pending'");
     const [dobColumn]=await conn.query("SHOW COLUMNS FROM users LIKE 'date_of_birth_ciphertext'");
     if(!dobColumn.length) await conn.query("ALTER TABLE users ADD COLUMN date_of_birth_ciphertext VARBINARY(512) NULL");
+    const [missionFileColumn]=await conn.query("SHOW COLUMNS FROM file_attachments LIKE 'mission_id'");
+    if(!missionFileColumn.length) await conn.query("ALTER TABLE file_attachments ADD COLUMN mission_id BIGINT UNSIGNED NULL, ADD KEY ix_attachments_mission (mission_id), ADD CONSTRAINT fk_attachments_mission FOREIGN KEY (mission_id) REFERENCES work_missions(id) ON DELETE CASCADE");
     const [presidents]=await conn.execute("SELECT id FROM users WHERE role='president' ORDER BY id LIMIT 1");
     if(!presidents.length){
       const adminUsername=String(process.env.ADMIN_USERNAME||"president-admin").trim();
@@ -384,15 +386,16 @@ for(const kind of ["requests","reports"]){
   });
 }
 app.get("/api/attachments",auth,async(req,res)=>{
-  const [rows]=await db.execute(`SELECT f.id,f.original_name,f.mime_type,f.file_size,f.created_at,f.report_id,f.request_id,u.first_name,u.last_name,COALESCE(w.employee_id,r.employee_id) AS owner_id FROM file_attachments f JOIN users u ON u.id=f.uploaded_by LEFT JOIN work_reports w ON w.id=f.report_id LEFT JOIN remote_work_requests r ON r.id=f.request_id ${req.session.user.role==="president"?"":"WHERE COALESCE(w.employee_id,r.employee_id)=?"} ORDER BY f.created_at DESC LIMIT 200`,req.session.user.role==="president"?[]:[req.session.user.id]);
+  const [rows]=await db.execute(`SELECT f.id,f.original_name,f.mime_type,f.file_size,f.created_at,f.report_id,f.request_id,f.mission_id,u.first_name,u.last_name,COALESCE(w.employee_id,r.employee_id,a.employee_id) AS owner_id FROM file_attachments f JOIN users u ON u.id=f.uploaded_by LEFT JOIN work_reports w ON w.id=f.report_id LEFT JOIN remote_work_requests r ON r.id=f.request_id LEFT JOIN mission_assignments a ON a.mission_id=f.mission_id AND a.employee_id=f.uploaded_by ${req.session.user.role==="president"?"":"WHERE COALESCE(w.employee_id,r.employee_id,a.employee_id)=?"} ORDER BY f.created_at DESC LIMIT 200`,req.session.user.role==="president"?[]:[req.session.user.id]);
   res.json({attachments:rows});
 });
 app.post("/api/attachments",auth,requireCsrf,attachmentUpload.single("file"),async(req,res)=>{
   if(!req.file)return res.status(400).json({error:"یک فایل PDF، Word، Excel یا تصویر معتبر انتخاب کنید."});
-  const reportId=req.body?.reportId?Number(req.body.reportId):null,requestId=req.body?.requestId?Number(req.body.requestId):null;
-  if((reportId?1:0)+(requestId?1:0)!==1)return res.status(400).json({error:"فایل باید دقیقاً به یک گزارش یا درخواست متصل شود."});
+  const reportId=req.body?.reportId?Number(req.body.reportId):null,requestId=req.body?.requestId?Number(req.body.requestId):null,missionId=req.body?.missionId?Number(req.body.missionId):null;
+  if([reportId,requestId,missionId].filter(Boolean).length!==1)return res.status(400).json({error:"فایل باید دقیقاً به یک گزارش، درخواست یا مأموریت متصل شود."});
   if(reportId){const [rows]=await db.execute("SELECT employee_id FROM work_reports WHERE id=?",[reportId]);if(!rows.length)return res.status(404).json({error:"گزارش پیدا نشد."});if(req.session.user.role!=="president"&&rows[0].employee_id!==req.session.user.id)return res.status(403).json({error:"فقط می‌توانید به گزارش خود فایل پیوست کنید."});}
   if(requestId){const [rows]=await db.execute("SELECT employee_id FROM remote_work_requests WHERE id=?",[requestId]);if(!rows.length)return res.status(404).json({error:"درخواست پیدا نشد."});if(req.session.user.role!=="president"&&rows[0].employee_id!==req.session.user.id)return res.status(403).json({error:"فقط می‌توانید به درخواست خود فایل پیوست کنید."});}
+  if(missionId){const [rows]=await db.execute("SELECT employee_id FROM mission_assignments WHERE mission_id=? AND employee_id=?",[missionId,req.session.user.id]);if(req.session.user.role!=="employee"||!rows.length)return res.status(403).json({error:"این مأموریت برای حساب شما ثبت نشده است."});}
   const ext=path.extname(req.file.originalname).toLowerCase(),buf=req.file.buffer;
   const signatures={".pdf":buf.subarray(0,5).toString()==="%PDF-", ".png":buf.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])), ".jpg":buf[0]===255&&buf[1]===216&&buf[2]===255, ".jpeg":buf[0]===255&&buf[1]===216&&buf[2]===255, ".webp":buf.subarray(0,4).toString()==="RIFF"&&buf.subarray(8,12).toString()==="WEBP", ".xlsx":buf.subarray(0,4).toString()==="PK\x03\x04", ".docx":buf.subarray(0,4).toString()==="PK\x03\x04"};
   if(!signatures[ext])return res.status(400).json({error:"محتوای فایل با پسوند آن مطابقت ندارد."});
@@ -409,7 +412,7 @@ app.post("/api/attachments",auth,requireCsrf,attachmentUpload.single("file"),asy
   if(Number(allUsage[0].used)+buf.length>350*1024*1024)return res.status(507).json({error:"ظرفیت ذخیره‌سازی آزمایشی تکمیل شده است."});
   const mime={".pdf":"application/pdf",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".xlsx":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",".docx":"application/vnd.openxmlformats-officedocument.wordprocessingml.document"}[ext];
   const key=crypto.randomUUID(),hash=crypto.createHash("sha256").update(buf).digest();
-  const [r]=await db.execute("INSERT INTO file_attachments (uploaded_by,request_id,report_id,original_name,storage_key,mime_type,file_size,sha256,scan_status,file_data) VALUES (?,?,?,?,?,?,?,?, ?,?)",[req.session.user.id,requestId,reportId,safeFileName(req.file.originalname),key,mime,buf.length,hash,scanStatus,buf]);
+  const [r]=await db.execute("INSERT INTO file_attachments (uploaded_by,request_id,report_id,mission_id,original_name,storage_key,mime_type,file_size,sha256,scan_status,file_data) VALUES (?,?,?,?,?,?,?,?,?,?,?)",[req.session.user.id,requestId,reportId,missionId,safeFileName(req.file.originalname),key,mime,buf.length,hash,scanStatus,buf]);
   await audit(req.session.user.id,"attachment_uploaded","file_attachment",r.insertId,{mimeType:mime,size:buf.length});
   res.status(201).json({id:r.insertId,name:safeFileName(req.file.originalname),size:buf.length});
 });
@@ -436,8 +439,8 @@ app.get("/api/attachments/:id/preview",auth,async(req,res)=>{
 });
 app.get("/api/missions",auth,async(req,res)=>{
   const [rows]=await db.execute(req.session.user.role==="president"
-    ? "SELECT m.*,COUNT(a.id) AS assigned_count,SUM(a.status='submitted') AS submitted_count,ROUND(AVG(a.progress_percent)) AS average_progress FROM work_missions m LEFT JOIN mission_assignments a ON a.mission_id=m.id GROUP BY m.id ORDER BY m.created_at DESC"
-    : "SELECT m.*,a.status AS my_status,a.progress_percent AS my_progress,a.employee_note FROM mission_assignments a JOIN work_missions m ON m.id=a.mission_id WHERE a.employee_id=? ORDER BY m.created_at DESC",[...(req.session.user.role==="president"?[]:[req.session.user.id])]);
+    ? "SELECT m.*,COUNT(a.id) AS assigned_count,SUM(a.status='submitted') AS submitted_count FROM work_missions m LEFT JOIN mission_assignments a ON a.mission_id=m.id GROUP BY m.id ORDER BY m.created_at DESC"
+    : "SELECT m.*,a.status AS my_status,a.employee_note,(SELECT COUNT(*) FROM file_attachments f WHERE f.mission_id=m.id AND f.uploaded_by=a.employee_id) AS output_count,(SELECT MAX(f.created_at) FROM file_attachments f WHERE f.mission_id=m.id AND f.uploaded_by=a.employee_id) AS output_sent_at FROM mission_assignments a JOIN work_missions m ON m.id=a.mission_id WHERE a.employee_id=? ORDER BY m.created_at DESC",[...(req.session.user.role==="president"?[]:[req.session.user.id])]);
   res.json({missions:rows});
 });
 app.post("/api/missions",auth,president,requireCsrf,async(req,res)=>{
@@ -446,13 +449,13 @@ app.post("/api/missions",auth,president,requireCsrf,async(req,res)=>{
   if(!recipients.length)return res.status(400).json({error:"حداقل یک کارمند باید انتخاب شود."});
   const conn=await db.getConnection();try{await conn.beginTransaction();const [r]=await conn.execute("INSERT INTO work_missions (created_by,title,description,due_at,audience) VALUES (?,?,?,?,?)",[req.session.user.id,String(b.title),String(b.description),b.dueAt,b.audience==="all_employees"?"all_employees":"selected_employees"]);for(const id of recipients)await conn.execute("INSERT INTO mission_assignments (mission_id,employee_id) VALUES (?,?)",[r.insertId,id]);await conn.commit();await audit(req.session.user.id,"mission_created","work_mission",r.insertId,{recipients:recipients.length});res.status(201).json({id:r.insertId,assigned:recipients.length});}catch(e){await conn.rollback();throw e;}finally{conn.release();}
 });
-app.post("/api/missions/:id/progress",auth,requireCsrf,async(req,res)=>{
-  if(req.session.user.role!=="employee")return res.status(403).json({error:"فقط کارمند می‌تواند پیشرفت مأموریت خود را ثبت کند."});
-  const progress=Math.max(0,Math.min(100,Number(req.body?.progressPercent??0))),status=["in_progress","submitted"].includes(req.body?.status)?req.body.status:"in_progress",note=String(req.body?.note||"").slice(0,2000);
-  const [r]=await db.execute("UPDATE mission_assignments SET status=?,progress_percent=?,employee_note=?,submitted_at=IF(?='submitted',NOW(),submitted_at) WHERE mission_id=? AND employee_id=?",[status,progress,note,status,Number(req.params.id),req.session.user.id]);
+app.post("/api/missions/:id/submit",auth,requireCsrf,async(req,res)=>{
+  if(req.session.user.role!=="employee")return res.status(403).json({error:"فقط کارمند می‌تواند خروجی مأموریت خود را ارسال کند."});
+  const note=String(req.body?.note||"").slice(0,2000),missionId=Number(req.params.id);
+  const [r]=await db.execute("UPDATE mission_assignments SET status='submitted',employee_note=?,submitted_at=NOW() WHERE mission_id=? AND employee_id=?",[note,missionId,req.session.user.id]);
   if(!r.affectedRows)return res.status(404).json({error:"این مأموریت برای حساب شما ثبت نشده است."});
-  await audit(req.session.user.id,"mission_progress_updated","mission_assignment",Number(req.params.id),{progress,status});
-  res.json({ok:true});
+  await audit(req.session.user.id,"mission_output_submitted","mission_assignment",missionId,{hasNote:!!note});
+  res.json({ok:true,status:"submitted"});
 });
 app.get("/api/messages/unread-count",auth,async(req,res)=>{
   const [rows]=await db.execute("SELECT COUNT(*) AS n FROM private_messages WHERE recipient_id=? AND read_at IS NULL",[req.session.user.id]);
