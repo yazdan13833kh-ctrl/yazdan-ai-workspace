@@ -118,7 +118,8 @@ async function migrate() {
     if(!presidents.length){
       const adminUsername=String(process.env.ADMIN_USERNAME||"president-admin").trim();
       const adminPassword=String(process.env.ADMIN_INITIAL_PASSWORD||"");
-      if(!/^[A-Za-z0-9_-]{4,80}$/.test(adminUsername)||adminPassword.length<12||adminPassword.length>256)throw new Error("Set ADMIN_USERNAME and a unique ADMIN_INITIAL_PASSWORD (at least 12 characters) before creating the first president account.");
+      const weakFirstLoginAllowed=process.env.ALLOW_WEAK_INITIAL_PASSWORD==="true"&&adminUsername==="1234"&&adminPassword==="000000";
+      if(!/^[A-Za-z0-9_-]{4,80}$/.test(adminUsername)||(!weakFirstLoginAllowed&&(adminPassword.length<12||adminPassword.length>256)))throw new Error("Set a strong ADMIN_INITIAL_PASSWORD (at least 12 characters), or explicitly allow the agreed one-time 1234/000000 first login.");
       const passwordHash=await argon2.hash(adminPassword,{type:argon2.argon2id});
       await conn.execute("INSERT INTO users (username,password_hash,role,first_name,last_name,account_status,must_change_password) VALUES (?,?, 'president',?,?, 'active',1)",[adminUsername,passwordHash,"رئیس","دانشگاه"]);
     }
