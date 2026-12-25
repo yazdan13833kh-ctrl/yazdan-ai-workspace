@@ -97,6 +97,8 @@ async function migrate() {
     if(!employeeSeenColumn.length) await conn.query("ALTER TABLE mission_assignments ADD COLUMN employee_seen_at DATETIME NULL");
     const [presidentSeenColumn]=await conn.query("SHOW COLUMNS FROM mission_assignments LIKE 'president_seen_at'");
     if(!presidentSeenColumn.length) await conn.query("ALTER TABLE mission_assignments ADD COLUMN president_seen_at DATETIME NULL");
+    const [requestSeenColumn]=await conn.query("SHOW COLUMNS FROM remote_work_requests LIKE 'president_seen_at'");
+    if(!requestSeenColumn.length) await conn.query("ALTER TABLE remote_work_requests ADD COLUMN president_seen_at DATETIME NULL");
     const [presidents]=await conn.execute("SELECT id FROM users WHERE role='president' ORDER BY id LIMIT 1");
     if(!presidents.length){
       const adminUsername=String(process.env.ADMIN_USERNAME||"president-admin").trim();
