@@ -47,6 +47,7 @@ app.use(session({
   cookie: { httpOnly: true, secure: cookieSecure, sameSite: "lax", maxAge: 8 * 60 * 60 * 1000 }
 }));
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: true, legacyHeaders: false });
+const passwordResetLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 4, standardHeaders: true, legacyHeaders: false });
 const csrfSecret = process.env.CSRF_SECRET || crypto.randomBytes(32).toString("hex");
 function csrfToken(sid) { return crypto.createHmac("sha256", csrfSecret).update(sid).digest("hex"); }
 function encryptPii(value) {
@@ -99,6 +100,9 @@ async function migrate() {
     if(!presidentSeenColumn.length) await conn.query("ALTER TABLE mission_assignments ADD COLUMN president_seen_at DATETIME NULL");
     const [requestSeenColumn]=await conn.query("SHOW COLUMNS FROM remote_work_requests LIKE 'president_seen_at'");
     if(!requestSeenColumn.length) await conn.query("ALTER TABLE remote_work_requests ADD COLUMN president_seen_at DATETIME NULL");
+    const [googleRefreshColumn]=await conn.query("SHOW COLUMNS FROM user_google_accounts LIKE 'refresh_token_ciphertext'");
+    if(!googleRefreshColumn.length) await conn.query("ALTER TABLE user_google_accounts ADD COLUMN refresh_token_ciphertext VARBINARY(2048) NULL, ADD COLUMN granted_scopes VARCHAR(1000) NULL");
+    await conn.query("CREATE TABLE IF NOT EXISTS password_reset_codes (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,user_id BIGINT UNSIGNED NOT NULL,code_hash BINARY(32) NOT NULL,expires_at DATETIME NOT NULL,attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY (id),KEY ix_password_reset_user_expiry (user_id,expires_at),CONSTRAINT fk_password_reset_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     const [presidents]=await conn.execute("SELECT id FROM users WHERE role='president' ORDER BY id LIMIT 1");
     if(!presidents.length){
       const adminUsername=String(process.env.ADMIN_USERNAME||"president-admin").trim();
@@ -157,76 +161,85 @@ app.get("/health/auth",async(_req,res)=>{try{await db.query("SELECT 1");res.set(
   });
 });
 app.get("/api/me",(req,res)=>res.json({user:req.session.user||null}));
-app.get("/api/google/status",auth,president,async(req,res)=>{
-  const configured=!!(process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET&&process.env.GOOGLE_REDIRECT_URI);
-  const [rows]=await db.execute("SELECT email,display_name,connected_at FROM user_google_accounts WHERE user_id=? AND status='connected' LIMIT 1",[req.session.user.id]);
-  res.set("Cache-Control","no-store").json({configured,account:rows[0]||null,scopes:["openid","email","profile"]});
+async function sendGmailMessage(userId,to,subject,plainText){
+  const [rows]=await db.execute("SELECT email,refresh_token_ciphertext,status FROM user_google_accounts WHERE user_id=? AND status='connected' LIMIT 1",[userId]);
+  const account=rows[0];
+  if(!account?.refresh_token_ciphertext)throw Object.assign(new Error("حساب Gmail برای بازیابی رمز متصل نشده است."),{status:409});
+  const refreshToken=decryptPii(account.refresh_token_ciphertext);
+  if(!refreshToken)throw Object.assign(new Error("کلید رمزنگاری اتصال Gmail روی سرور تنظیم نشده است."),{status:503});
+  const clientId=process.env.GOOGLE_CLIENT_ID||"",clientSecret=process.env.GOOGLE_CLIENT_SECRET||"";
+  const tokenResponse=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_id:clientId,client_secret:clientSecret,refresh_token:refreshToken,grant_type:"refresh_token"})});
+  const tokenData=await tokenResponse.json();
+  if(!tokenResponse.ok||!tokenData.access_token)throw Object.assign(new Error("تمدید مجوز Gmail ناموفق بود؛ اتصال گوگل را دوباره برقرار کنید."),{status:503});
+  const encodedSubject=Buffer.from(subject,"utf8").toString("base64");
+  const rawMessage=["To: "+String(to).replace(/[\\r\\n]/g,""),"From: "+String(account.email).replace(/[\\r\\n]/g,""),"Subject: =?UTF-8?B?"+encodedSubject+"?=","MIME-Version: 1.0","Content-Type: text/plain; charset=UTF-8","Content-Transfer-Encoding: base64","",Buffer.from(plainText,"utf8").toString("base64")].join("\\r\\n");
+  const raw=Buffer.from(rawMessage,"utf8").toString("base64url");
+  const response=await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send",{method:"POST",headers:{Authorization:"Bearer "+tokenData.access_token,"Content-Type":"application/json"},body:JSON.stringify({raw})});
+  if(!response.ok){const details=await response.text();console.error("Gmail API send failed:",response.status,details.slice(0,400));throw Object.assign(new Error("ارسال ایمیل از Gmail انجام نشد؛ مجوز ارسال ایمیل را دوباره تأیید کنید."),{status:503});}
+}
+function passwordResetHash(userId,code){const key=Buffer.from(process.env.PII_ENCRYPTION_KEY||"","hex");if(key.length!==32)throw new Error("PII_ENCRYPTION_KEY must be configured.");return crypto.createHmac("sha256",key).update("farhangian-password-reset:"+userId+":"+code).digest();}
+app.get("/api/google/status",auth,async(req,res)=>{
+  const configured=!!(process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET&&process.env.GOOGLE_REDIRECT_URI&&/^[0-9a-f]{64}$/i.test(process.env.PII_ENCRYPTION_KEY||""));
+  const [rows]=await db.execute("SELECT email,display_name,connected_at,granted_scopes,refresh_token_ciphertext FROM user_google_accounts WHERE user_id=? AND status='connected' LIMIT 1",[req.session.user.id]);
+  const account=rows[0]?{email:rows[0].email,displayName:rows[0].display_name,connectedAt:rows[0].connected_at,readyForPasswordReset:!!rows[0].refresh_token_ciphertext&&String(rows[0].granted_scopes||"").includes("https://www.googleapis.com/auth/gmail.send")}:null;
+  res.set("Cache-Control","no-store").json({configured,account,scopes:["openid","email","profile","https://www.googleapis.com/auth/gmail.send"]});
 });
-app.get("/api/google/connect",auth,president,async(req,res,next)=>{
+app.get("/api/google/connect",auth,async(req,res,next)=>{
   const clientId=process.env.GOOGLE_CLIENT_ID||"",clientSecret=process.env.GOOGLE_CLIENT_SECRET||"",redirectUri=process.env.GOOGLE_REDIRECT_URI||"";
-  if(!clientId||!clientSecret||!redirectUri)return res.status(503).json({error:"اتصال گوگل هنوز آماده نیست؛ GOOGLE_CLIENT_ID، GOOGLE_CLIENT_SECRET و GOOGLE_REDIRECT_URI باید در تنظیمات امن سرور ثبت شوند."});
-  let redirect;
-  try{redirect=new URL(redirectUri);}catch{return res.status(503).json({error:"آدرس بازگشت گوگل در سرور معتبر نیست."});}
+  if(!clientId||!clientSecret||!redirectUri||!/^[0-9a-f]{64}$/i.test(process.env.PII_ENCRYPTION_KEY||""))return res.status(503).json({error:"اتصال Gmail آماده نیست؛ تنظیمات OAuth و کلید رمزنگاری باید در متغیرهای امن سرور ثبت شوند."});
+  let redirect;try{redirect=new URL(redirectUri);}catch{return res.status(503).json({error:"آدرس بازگشت گوگل در سرور معتبر نیست."});}
   if(redirect.protocol!=="https:"&&redirect.hostname!=="localhost")return res.status(503).json({error:"آدرس بازگشت گوگل باید HTTPS باشد."});
-  const state=crypto.randomBytes(32).toString("base64url");
-  const verifier=crypto.randomBytes(48).toString("base64url");
-  const nonce=crypto.randomBytes(32).toString("base64url");
+  const state=crypto.randomBytes(32).toString("base64url"),verifier=crypto.randomBytes(48).toString("base64url"),nonce=crypto.randomBytes(32).toString("base64url");
   const challenge=crypto.createHash("sha256").update(verifier).digest("base64url");
-  req.session.googleOAuthState=state;
-  req.session.googleOAuthNonce=nonce;
-  req.session.googleCodeVerifier=verifier;
-  req.session.googleOAuthStartedAt=Date.now();
-  req.session.save(err=>{
-    if(err)return next(err);
-    const url=new URL("https://accounts.google.com/o/oauth2/v2/auth");
-    url.searchParams.set("client_id",clientId);
-    url.searchParams.set("redirect_uri",redirectUri);
-    url.searchParams.set("response_type","code");
-    url.searchParams.set("scope","openid email profile");
-    url.searchParams.set("state",state);
-    url.searchParams.set("nonce",nonce);
-    url.searchParams.set("code_challenge",challenge);
-    url.searchParams.set("code_challenge_method","S256");
-    url.searchParams.set("prompt","select_account");
-    url.searchParams.set("include_granted_scopes","false");
-    url.searchParams.set("access_type","online");
-    res.redirect(302,url.toString());
-  });
+  req.session.googleOAuthState=state;req.session.googleOAuthNonce=nonce;req.session.googleCodeVerifier=verifier;req.session.googleOAuthStartedAt=Date.now();
+  req.session.save(err=>{if(err)return next(err);const url=new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    url.searchParams.set("client_id",clientId);url.searchParams.set("redirect_uri",redirectUri);url.searchParams.set("response_type","code");
+    url.searchParams.set("scope","openid email profile https://www.googleapis.com/auth/gmail.send");
+    url.searchParams.set("state",state);url.searchParams.set("nonce",nonce);url.searchParams.set("code_challenge",challenge);url.searchParams.set("code_challenge_method","S256");
+    url.searchParams.set("prompt","consent select_account");url.searchParams.set("include_granted_scopes","true");url.searchParams.set("access_type","offline");res.redirect(302,url.toString());});
 });
-app.get("/auth/google/callback",async(req,res,next)=>{
-  const fail=(reason)=>res.redirect(303,"/?google=error");
-  if(req.query.error)return fail("consent_denied");
-  const expected=String(req.session?.googleOAuthState||""),supplied=String(req.query.state||"");
-  const verifier=String(req.session?.googleCodeVerifier||"");
-  const expectedNonce=String(req.session?.googleOAuthNonce||"");
-  const started=Number(req.session?.googleOAuthStartedAt||0);
+app.get("/auth/google/callback",async(req,res)=>{
+  const fail=()=>res.redirect(303,"/?google=error");if(req.query.error)return fail();
+  const expected=String(req.session?.googleOAuthState||""),supplied=String(req.query.state||""),verifier=String(req.session?.googleCodeVerifier||""),expectedNonce=String(req.session?.googleOAuthNonce||""),started=Number(req.session?.googleOAuthStartedAt||0);
   delete req.session.googleOAuthState;delete req.session.googleOAuthNonce;delete req.session.googleCodeVerifier;delete req.session.googleOAuthStartedAt;
-  if(!req.session?.user||req.session.user.role!=="president"||!expected||!supplied||expected.length!==supplied.length||!crypto.timingSafeEqual(Buffer.from(expected),Buffer.from(supplied))||!expectedNonce||!verifier||!started||Date.now()-started>10*60*1000)return fail("invalid_state");
-  const code=String(req.query.code||"");
-  if(!code)return fail("missing_code");
+  if(!req.session?.user||!expected||!supplied||expected.length!==supplied.length||!crypto.timingSafeEqual(Buffer.from(expected),Buffer.from(supplied))||!expectedNonce||!verifier||!started||Date.now()-started>10*60*1000)return fail();
+  const code=String(req.query.code||"");if(!code)return fail();
   const clientId=process.env.GOOGLE_CLIENT_ID||"",clientSecret=process.env.GOOGLE_CLIENT_SECRET||"",redirectUri=process.env.GOOGLE_REDIRECT_URI||"";
-  if(!clientId||!clientSecret||!redirectUri)return fail("not_configured");
   try{
-    const body=new URLSearchParams({code,client_id:clientId,client_secret:clientSecret,redirect_uri:redirectUri,grant_type:"authorization_code",code_verifier:verifier});
-    const tokenResponse=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
-    const tokenData=await tokenResponse.json();
-    if(!tokenResponse.ok||!tokenData.id_token)throw new Error("Google token exchange failed");
-    const verifyUrl=new URL("https://oauth2.googleapis.com/tokeninfo");
-    verifyUrl.searchParams.set("id_token",tokenData.id_token);
-    const verifyResponse=await fetch(verifyUrl);
-    const identity=await verifyResponse.json();
+    const tokenResponse=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({code,client_id:clientId,client_secret:clientSecret,redirect_uri:redirectUri,grant_type:"authorization_code",code_verifier:verifier})});
+    const tokenData=await tokenResponse.json(),requiredScope="https://www.googleapis.com/auth/gmail.send";
+    if(!tokenResponse.ok||!tokenData.id_token||!tokenData.refresh_token||!String(tokenData.scope||"").split(" ").includes(requiredScope))throw new Error("Gmail send permission or offline refresh token was not granted.");
+    const verifyUrl=new URL("https://oauth2.googleapis.com/tokeninfo");verifyUrl.searchParams.set("id_token",tokenData.id_token);const verifyResponse=await fetch(verifyUrl),identity=await verifyResponse.json();
     if(!verifyResponse.ok||identity.aud!==clientId||!["accounts.google.com","https://accounts.google.com"].includes(identity.iss)||Number(identity.exp)*1000<=Date.now()||identity.nonce!==expectedNonce||identity.email_verified!=="true"||!identity.sub||!identity.email)throw new Error("Google identity validation failed");
-    await db.execute("INSERT INTO user_google_accounts (user_id,google_sub,email,display_name,status,connected_at) VALUES (?,?,?,?, 'connected',NOW()) ON DUPLICATE KEY UPDATE google_sub=VALUES(google_sub),email=VALUES(email),display_name=VALUES(display_name),status='connected',connected_at=NOW()",[req.session.user.id,String(identity.sub),String(identity.email).toLowerCase(),String(identity.name||"").slice(0,200)||null]);
-    await audit(req.session.user.id,"google_account_connected","google_account",req.session.user.id,{email:String(identity.email).toLowerCase(),scopes:"openid email profile"});
-    res.redirect(303,"/?google=connected");
-  }catch(error){console.error("Google OAuth callback failed:",error.message);return fail("token_validation_failed");}
+    const refreshCipher=encryptPii(tokenData.refresh_token);
+    await db.execute("INSERT INTO user_google_accounts (user_id,google_sub,email,display_name,status,connected_at,refresh_token_ciphertext,granted_scopes) VALUES (?,?,?,?, 'connected',NOW(),?,?) ON DUPLICATE KEY UPDATE google_sub=VALUES(google_sub),email=VALUES(email),display_name=VALUES(display_name),status='connected',connected_at=NOW(),refresh_token_ciphertext=VALUES(refresh_token_ciphertext),granted_scopes=VALUES(granted_scopes)",[req.session.user.id,String(identity.sub),String(identity.email).toLowerCase(),String(identity.name||"").slice(0,200)||null,refreshCipher,String(tokenData.scope||"")]);
+    await audit(req.session.user.id,"google_gmail_connected","google_account",req.session.user.id,{email:String(identity.email).toLowerCase(),scopes:"openid email profile gmail.send"});res.redirect(303,"/?google=connected");
+  }catch(error){console.error("Google OAuth callback failed:",error.message);return fail();}
 });
-app.post("/api/google/disconnect",auth,president,requireCsrf,async(req,res)=>{
-  await db.execute("DELETE FROM user_google_accounts WHERE user_id=?",[req.session.user.id]);
-  await audit(req.session.user.id,"google_account_disconnected","google_account",req.session.user.id);
-  res.set("Cache-Control","no-store").json({ok:true});
+app.post("/api/google/disconnect",auth,requireCsrf,async(req,res)=>{await db.execute("DELETE FROM user_google_accounts WHERE user_id=?",[req.session.user.id]);await audit(req.session.user.id,"google_account_disconnected","google_account",req.session.user.id);res.set("Cache-Control","no-store").json({ok:true});});
+app.post("/api/password-reset/request",passwordResetLimiter,requireCsrf,async(req,res)=>{
+  const email=String(req.body?.email||"").trim().toLowerCase();if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254)return res.status(400).json({error:"نشانی ایمیل معتبر وارد کنید."});
+  const generic={ok:true,message:"اگر این ایمیل قبلاً در حساب کاربری تأیید و به Gmail متصل شده باشد، کد بازیابی ارسال می‌شود."};
+  const [rows]=await db.execute("SELECT u.id,g.email,g.refresh_token_ciphertext,g.granted_scopes FROM users u JOIN user_google_accounts g ON g.user_id=u.id WHERE LOWER(g.email)=? AND g.status='connected' AND u.account_status='active' LIMIT 1",[email]);
+  if(!rows.length||!rows[0].refresh_token_ciphertext||!String(rows[0].granted_scopes||"").includes("https://www.googleapis.com/auth/gmail.send"))return res.set("Cache-Control","no-store").json(generic);
+  const userId=rows[0].id,code=crypto.randomInt(0,1000000).toString().padStart(6,"0");await db.execute("DELETE FROM password_reset_codes WHERE user_id=?",[userId]);
+  await db.execute("INSERT INTO password_reset_codes (user_id,code_hash,expires_at,attempts) VALUES (?,?,DATE_ADD(NOW(),INTERVAL 10 MINUTE),0)",[userId,passwordResetHash(userId,code)]);
+  try{await sendGmailMessage(userId,email,"کد بازیابی رمز عبور سامانه دورکاری","کد یک‌بارمصرف بازیابی رمز عبور شما: "+code+"\\n\\nاین کد تا ۱۰ دقیقه معتبر است. اگر شما درخواست نداده‌اید، این پیام را نادیده بگیرید.");}
+  catch(error){await db.execute("DELETE FROM password_reset_codes WHERE user_id=?",[userId]);return res.status(error.status||503).json({error:error.message||"ارسال کد بازیابی انجام نشد."});}
+  res.set("Cache-Control","no-store").json(generic);
 });
-
+app.post("/api/password-reset/confirm",passwordResetLimiter,requireCsrf,async(req,res)=>{
+  const email=String(req.body?.email||"").trim().toLowerCase(),code=String(req.body?.code||"").trim(),newPassword=String(req.body?.newPassword||"");
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||!/^[0-9]{6}$/.test(code)||newPassword.length<12||newPassword.length>256)return res.status(400).json({error:"ایمیل، کد شش‌رقمی یا رمز جدید معتبر نیست."});
+  const [rows]=await db.execute("SELECT u.id,r.code_hash,r.expires_at,r.attempts FROM users u JOIN user_google_accounts g ON g.user_id=u.id JOIN password_reset_codes r ON r.user_id=u.id WHERE LOWER(g.email)=? AND g.status='connected' AND u.account_status='active' LIMIT 1",[email]);
+  if(!rows.length)return res.status(400).json({error:"کد بازیابی معتبر نیست یا منقضی شده است."});const row=rows[0];
+  if(Number(row.attempts)>=5||new Date(row.expires_at)<=new Date())return res.status(400).json({error:"کد بازیابی معتبر نیست یا منقضی شده است."});
+  const supplied=passwordResetHash(row.id,code),stored=Buffer.from(row.code_hash);if(supplied.length!==stored.length||!crypto.timingSafeEqual(supplied,stored)){await db.execute("UPDATE password_reset_codes SET attempts=attempts+1 WHERE user_id=?",[row.id]);return res.status(400).json({error:"کد بازیابی صحیح نیست."});}
+  const passwordHash=await argon2.hash(newPassword,{type:argon2.argon2id}),conn=await db.getConnection();
+  try{await conn.beginTransaction();await conn.execute("UPDATE users SET password_hash=?,must_change_password=0,failed_login_count=0,locked_until=NULL WHERE id=?",[passwordHash,row.id]);await conn.execute("DELETE FROM password_reset_codes WHERE user_id=?",[row.id]);await conn.execute("DELETE FROM auth_sessions WHERE user_id=?",[row.id]);await conn.commit();}catch(error){await conn.rollback();throw error;}finally{conn.release();}
+  try{await new Promise((resolve,reject)=>sessionStore.all((error,sessions)=>error?reject(error):resolve(sessions||{}))).then(async sessions=>{for(const [sid,data] of Object.entries(sessions)){if(Number(data?.user?.id)===Number(row.id))await new Promise((resolve,reject)=>sessionStore.destroy(sid,error=>error?reject(error):resolve()));}});}catch(error){console.error("Password reset session cleanup failed:",error.message);}
+  await audit(row.id,"password_reset_completed","user",row.id,{method:"verified_gmail_otp"});res.set("Cache-Control","no-store").json({ok:true,message:"رمز عبور با موفقیت تغییر کرد. اکنون می‌توانید وارد شوید."});
+});
 app.post("/api/login",loginLimiter,requireCsrf,async(req,res)=>{
   const username=String(req.body?.username||"").trim(); const password=String(req.body?.password||"");
   if(!username||!password||username.length>80||password.length>256) return res.status(400).json({error:"نام کاربری یا رمز عبور نامعتبر است."});
@@ -445,6 +458,16 @@ app.post("/api/requests/:id/review",auth,president,requireCsrf,async(req,res)=>{
   res.json({ok:true});
 });
 
+app.get("/api/search",auth,president,async(req,res)=>{
+  const query=String(req.query.q||"").trim().slice(0,100);if(query.length<2)return res.json({employees:[],missions:[],reports:[],requests:[],attachments:[]});
+  const like="%"+query.replace(/[\\\\%_]/g," ")+"%";
+  const [employees]=await db.execute("SELECT u.id,u.first_name,u.last_name,u.username,u.job_title,u.account_status,ou.name AS unit_name FROM users u LEFT JOIN organizational_units ou ON ou.id=u.unit_id WHERE u.role='employee' AND (u.first_name LIKE ? OR u.last_name LIKE ? OR CONCAT(u.first_name,' ',u.last_name) LIKE ? OR u.username LIKE ? OR u.job_title LIKE ? OR ou.name LIKE ?) ORDER BY u.first_name,u.last_name LIMIT 12",[like,like,like,like,like,like]);
+  const [missions]=await db.execute("SELECT m.id,m.title,m.description,m.due_at,m.created_at,COUNT(a.id) AS assigned_count FROM work_missions m LEFT JOIN mission_assignments a ON a.mission_id=m.id WHERE m.title LIKE ? OR m.description LIKE ? GROUP BY m.id ORDER BY m.created_at DESC LIMIT 12",[like,like]);
+  const [reports]=await db.execute("SELECT w.id,w.title,w.description,w.results,w.report_date,w.status,u.id AS employee_id,u.first_name,u.last_name FROM work_reports w JOIN users u ON u.id=w.employee_id WHERE w.title LIKE ? OR w.description LIKE ? OR w.results LIKE ? OR w.notes LIKE ? OR CONCAT(u.first_name,' ',u.last_name) LIKE ? ORDER BY w.created_at DESC LIMIT 12",[like,like,like,like,like]);
+  const [requests]=await db.execute("SELECT r.id,r.reason_category,r.reason_detail,r.planned_tasks,r.expected_outputs,r.start_date,r.end_date,r.status,u.id AS employee_id,u.first_name,u.last_name FROM remote_work_requests r JOIN users u ON u.id=r.employee_id WHERE r.reason_category LIKE ? OR r.reason_detail LIKE ? OR r.planned_tasks LIKE ? OR r.expected_outputs LIKE ? OR CONCAT(u.first_name,' ',u.last_name) LIKE ? ORDER BY r.submitted_at DESC LIMIT 12",[like,like,like,like,like]);
+  const [attachments]=await db.execute("SELECT f.id,f.original_name,f.mime_type,f.created_at,u.id AS employee_id,u.first_name,u.last_name FROM file_attachments f JOIN users u ON u.id=f.uploaded_by WHERE f.original_name LIKE ? OR CONCAT(u.first_name,' ',u.last_name) LIKE ? ORDER BY f.created_at DESC LIMIT 12",[like,like]);
+  res.set("Cache-Control","no-store").json({employees,missions,reports,requests,attachments});
+});
 app.get("/api/archive",auth,president,async(req,res)=>{
   const employee=String(req.query.employee||"").trim().slice(0,100);
   const unitRaw=String(req.query.unit||"").trim();
