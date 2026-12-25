@@ -49,6 +49,7 @@ const required = [
   'id="passwordResetRequestForm"',
   'id="passwordResetVerifyForm"',
   'id="presidentQuickSearchResults"',
+  'const REVIEW_MODE=false;',
   'src="./archive.js"',
   'id="presidentOutputFilters"',
   'id="outputEmployee"',
@@ -81,6 +82,9 @@ if (!server.includes('req.session.save(err=>') || !server.includes('ADMIN_INITIA
     !server.includes('app.get("/api/archive",auth,president') || !server.includes('app.get("/api/google/connect",auth') || !server.includes('app.post("/api/password-reset/request"') || !server.includes('app.post("/api/password-reset/confirm"') || !server.includes('app.get("/api/search",auth,president') || !server.includes('app.get("/auth/google/callback"') || !server.includes('app.get("/archive.js"') || !server.includes('app.get("/outputs.js"') || !server.includes('missionOutputs=rows') || !server.includes('a.mission_id=?') ||
     !server.includes('app.post("/api/users/:id/status"') || !server.includes('app.post("/api/users/:id/reset-password"') || !packageJson.dependencies.mammoth || !packageJson.dependencies["sanitize-html"]) {
   throw new Error("CSRF session persistence or secure account provisioning is missing.");
+}
+if (html.includes("گفت‌وگوی نمونه") || html.includes("مریم احمدی") || html.includes("علی رضایی") || html.includes("سارا محمدی") || html.includes("رضا کریمی")) {
+  throw new Error("Demo-only employee and chat sample data must not ship.");
 }
 if (html.includes("empNational") || html.includes("demoNationalIds")) {
   throw new Error("Demo must not collect or retain national ID values.");
