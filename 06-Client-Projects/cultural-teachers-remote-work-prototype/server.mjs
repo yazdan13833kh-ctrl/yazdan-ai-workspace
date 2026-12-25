@@ -170,8 +170,10 @@ app.get("/api/google/connect",auth,president,async(req,res,next)=>{
   if(redirect.protocol!=="https:"&&redirect.hostname!=="localhost")return res.status(503).json({error:"آدرس بازگشت گوگل باید HTTPS باشد."});
   const state=crypto.randomBytes(32).toString("base64url");
   const verifier=crypto.randomBytes(48).toString("base64url");
+  const nonce=crypto.randomBytes(32).toString("base64url");
   const challenge=crypto.createHash("sha256").update(verifier).digest("base64url");
   req.session.googleOAuthState=state;
+  req.session.googleOAuthNonce=nonce;
   req.session.googleCodeVerifier=verifier;
   req.session.googleOAuthStartedAt=Date.now();
   req.session.save(err=>{
@@ -182,6 +184,7 @@ app.get("/api/google/connect",auth,president,async(req,res,next)=>{
     url.searchParams.set("response_type","code");
     url.searchParams.set("scope","openid email profile");
     url.searchParams.set("state",state);
+    url.searchParams.set("nonce",nonce);
     url.searchParams.set("code_challenge",challenge);
     url.searchParams.set("code_challenge_method","S256");
     url.searchParams.set("prompt","select_account");
@@ -195,9 +198,10 @@ app.get("/auth/google/callback",async(req,res,next)=>{
   if(req.query.error)return fail("consent_denied");
   const expected=String(req.session?.googleOAuthState||""),supplied=String(req.query.state||"");
   const verifier=String(req.session?.googleCodeVerifier||"");
+  const expectedNonce=String(req.session?.googleOAuthNonce||"");
   const started=Number(req.session?.googleOAuthStartedAt||0);
-  delete req.session.googleOAuthState;delete req.session.googleCodeVerifier;delete req.session.googleOAuthStartedAt;
-  if(!req.session?.user||req.session.user.role!=="president"||!expected||!supplied||expected.length!==supplied.length||!crypto.timingSafeEqual(Buffer.from(expected),Buffer.from(supplied))||!verifier||!started||Date.now()-started>10*60*1000)return fail("invalid_state");
+  delete req.session.googleOAuthState;delete req.session.googleOAuthNonce;delete req.session.googleCodeVerifier;delete req.session.googleOAuthStartedAt;
+  if(!req.session?.user||req.session.user.role!=="president"||!expected||!supplied||expected.length!==supplied.length||!crypto.timingSafeEqual(Buffer.from(expected),Buffer.from(supplied))||!expectedNonce||!verifier||!started||Date.now()-started>10*60*1000)return fail("invalid_state");
   const code=String(req.query.code||"");
   if(!code)return fail("missing_code");
   const clientId=process.env.GOOGLE_CLIENT_ID||"",clientSecret=process.env.GOOGLE_CLIENT_SECRET||"",redirectUri=process.env.GOOGLE_REDIRECT_URI||"";
@@ -211,7 +215,7 @@ app.get("/auth/google/callback",async(req,res,next)=>{
     verifyUrl.searchParams.set("id_token",tokenData.id_token);
     const verifyResponse=await fetch(verifyUrl);
     const identity=await verifyResponse.json();
-    if(!verifyResponse.ok||identity.aud!==clientId||!["accounts.google.com","https://accounts.google.com"].includes(identity.iss)||Number(identity.exp)*1000<=Date.now()||identity.email_verified!=="true"||!identity.sub||!identity.email)throw new Error("Google identity validation failed");
+    if(!verifyResponse.ok||identity.aud!==clientId||!["accounts.google.com","https://accounts.google.com"].includes(identity.iss)||Number(identity.exp)*1000<=Date.now()||identity.nonce!==expectedNonce||identity.email_verified!=="true"||!identity.sub||!identity.email)throw new Error("Google identity validation failed");
     await db.execute("INSERT INTO user_google_accounts (user_id,google_sub,email,display_name,status,connected_at) VALUES (?,?,?,?, 'connected',NOW()) ON DUPLICATE KEY UPDATE google_sub=VALUES(google_sub),email=VALUES(email),display_name=VALUES(display_name),status='connected',connected_at=NOW()",[req.session.user.id,String(identity.sub),String(identity.email).toLowerCase(),String(identity.name||"").slice(0,200)||null]);
     await audit(req.session.user.id,"google_account_connected","google_account",req.session.user.id,{email:String(identity.email).toLowerCase(),scopes:"openid email profile"});
     res.redirect(303,"/?google=connected");
