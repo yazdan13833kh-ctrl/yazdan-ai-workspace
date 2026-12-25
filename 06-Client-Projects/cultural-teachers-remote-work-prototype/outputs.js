@@ -34,13 +34,17 @@
     const row = node("div", "output-file");
     const name = node("strong", "output-file-name", file.original_name || "فایل پیوست");
     const actions = node("div", "output-file-actions");
-    const preview = node("a", "btn light", "مشاهده فایل");
-    preview.href = "/api/attachments/" + encodeURIComponent(file.id) + "/preview";
-    preview.target = "_blank";
-    preview.rel = "noopener";
-    const download = node("a", "btn", "دریافت فایل");
-    download.href = "/api/attachments/" + encodeURIComponent(file.id) + "/download";
-    actions.append(preview, download);
+    if (["validated", "clean"].includes(file.scan_status)) {
+      const preview = node("a", "btn light", "مشاهده فایل");
+      preview.href = "/api/attachments/" + encodeURIComponent(file.id) + "/preview";
+      preview.target = "_blank";
+      preview.rel = "noopener";
+      const download = node("a", "btn", "دریافت فایل");
+      download.href = "/api/attachments/" + encodeURIComponent(file.id) + "/download";
+      actions.append(preview, download);
+    } else {
+      actions.append(node("span", "pill warn", "در انتظار تأیید امنیت فایل"));
+    }
     row.append(name, actions);
     return row;
   };
