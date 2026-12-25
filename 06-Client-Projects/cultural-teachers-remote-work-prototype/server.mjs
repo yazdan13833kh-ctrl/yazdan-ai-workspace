@@ -418,6 +418,15 @@ app.get("/api/archive",auth,president,async(req,res)=>{
   const unitRaw=String(req.query.unit||"").trim();
   const unitId=unitRaw?Number(unitRaw):null;
   const kind=String(req.query.kind||"all");
+  const employeeIdRaw=String(req.query.employeeId||"").trim();
+  const missionIdRaw=String(req.query.missionId||"").trim();
+  const status=String(req.query.status||"").trim();
+  const employeeId=employeeIdRaw?Number(employeeIdRaw):null;
+  const missionId=missionIdRaw?Number(missionIdRaw):null;
+  const allowedStatuses=new Set(["assigned","in_progress","submitted","completed","overdue"]);
+  if(employeeIdRaw&&(!/^\\d+$/.test(employeeIdRaw)||!Number.isSafeInteger(employeeId)||employeeId<1))return res.status(400).json({error:"کارمند انتخاب‌شده معتبر نیست."});
+  if(missionIdRaw&&(!/^\\d+$/.test(missionIdRaw)||!Number.isSafeInteger(missionId)||missionId<1))return res.status(400).json({error:"مأموریت انتخاب‌شده معتبر نیست."});
+  if(status&&!allowedStatuses.has(status))return res.status(400).json({error:"وضعیت انتخاب‌شده معتبر نیست."});
   const allowedKinds=new Set(["all","report","file","mission","request"]);
   const from=String(req.query.from||"");
   const to=String(req.query.to||"");
@@ -429,6 +438,7 @@ app.get("/api/archive",auth,president,async(req,res)=>{
   const reportWhere=[],reportParams=[];
   if(employee){reportWhere.push("(u.first_name LIKE ? OR u.last_name LIKE ? OR CONCAT(u.first_name,' ',u.last_name) LIKE ? OR w.title LIKE ?)");reportParams.push(like,like,like,like);}
   if(unitId){reportWhere.push("u.unit_id=?");reportParams.push(unitId);}
+  if(employeeId){reportWhere.push("u.id=?");reportParams.push(employeeId);}
   if(from){reportWhere.push("DATE(w.created_at)>=?");reportParams.push(from);}
   if(to){reportWhere.push("DATE(w.created_at)<=?");reportParams.push(to);}
   let reports=[];
@@ -439,6 +449,7 @@ app.get("/api/archive",auth,president,async(req,res)=>{
   const fileWhere=[],fileParams=[];
   if(employee){fileWhere.push("(owner.first_name LIKE ? OR owner.last_name LIKE ? OR CONCAT(owner.first_name,' ',owner.last_name) LIKE ? OR f.original_name LIKE ?)");fileParams.push(like,like,like,like);}
   if(unitId){fileWhere.push("owner.unit_id=?");fileParams.push(unitId);}
+  if(employeeId){fileWhere.push("owner.id=?");fileParams.push(employeeId);}
   if(from){fileWhere.push("DATE(f.created_at)>=?");fileParams.push(from);}
   if(to){fileWhere.push("DATE(f.created_at)<=?");fileParams.push(to);}
   if(kind==="report")fileWhere.push("f.report_id IS NOT NULL");
@@ -447,13 +458,28 @@ app.get("/api/archive",auth,president,async(req,res)=>{
   const attachments=[];
   const [attachmentRows]=await db.execute(`SELECT f.id,f.report_id,f.request_id,f.mission_id,f.original_name,f.mime_type,f.file_size,f.scan_status,f.created_at,owner.first_name,owner.last_name,owner.unit_id,ou.name AS unit_name,CASE WHEN f.mission_id IS NOT NULL THEN 'خروجی مأموریت' WHEN f.request_id IS NOT NULL THEN 'پیوست درخواست دورکاری' ELSE 'فایل پیوست گزارش' END AS output_type,COALESCE(w.title,m.title,CONCAT('درخواست دورکاری شماره ',r.id)) AS related_title FROM file_attachments f LEFT JOIN work_reports w ON w.id=f.report_id LEFT JOIN remote_work_requests r ON r.id=f.request_id LEFT JOIN mission_assignments ma ON ma.mission_id=f.mission_id AND ma.employee_id=f.uploaded_by LEFT JOIN work_missions m ON m.id=f.mission_id JOIN users owner ON owner.id=COALESCE(w.employee_id,r.employee_id,ma.employee_id,f.uploaded_by) LEFT JOIN organizational_units ou ON ou.id=owner.unit_id ${fileWhere.length?"WHERE "+fileWhere.join(" AND "):""} ORDER BY f.created_at DESC LIMIT 300`,fileParams);
   attachments.push(...attachmentRows);
+
+  let missionOutputs=[];
+  if(kind==="all"||kind==="mission"){
+    const missionWhere=[],missionParams=[];
+    if(employeeId){missionWhere.push("a.employee_id=?");missionParams.push(employeeId);}
+    if(missionId){missionWhere.push("a.mission_id=?");missionParams.push(missionId);}
+    if(status){missionWhere.push("a.status=?");missionParams.push(status);}
+    if(from){missionWhere.push("DATE(COALESCE(a.submitted_at,a.updated_at))>=?");missionParams.push(from);}
+    if(to){missionWhere.push("DATE(COALESCE(a.submitted_at,a.updated_at))<=?");missionParams.push(to);}
+    if(employee){missionWhere.push("(u.first_name LIKE ? OR u.last_name LIKE ? OR CONCAT(u.first_name,' ',u.last_name) LIKE ? OR m.title LIKE ? OR a.employee_note LIKE ?)");missionParams.push(like,like,like,like,like);}
+    const [rows]=await db.execute(`SELECT a.id AS assignment_id,a.mission_id,a.employee_id,a.status,a.progress_percent,a.employee_note,a.submitted_at,a.president_seen_at,a.updated_at,m.title AS mission_title,m.description AS mission_description,m.due_at,u.first_name,u.last_name,u.username,ou.name AS unit_name,(SELECT COUNT(*) FROM file_attachments f WHERE f.mission_id=a.mission_id AND f.uploaded_by=a.employee_id) AS attachment_count FROM mission_assignments a JOIN work_missions m ON m.id=a.mission_id JOIN users u ON u.id=a.employee_id LEFT JOIN organizational_units ou ON ou.id=u.unit_id ${missionWhere.length?"WHERE "+missionWhere.join(" AND "):""} ORDER BY COALESCE(a.submitted_at,a.updated_at) DESC LIMIT 500`,missionParams);
+    missionOutputs=rows;
+  }
+  const [employees]=await db.execute("SELECT u.id,u.first_name,u.last_name,u.username,u.account_status,ou.name AS unit_name FROM users u LEFT JOIN organizational_units ou ON ou.id=u.unit_id WHERE u.role='employee' ORDER BY u.first_name,u.last_name,u.id");
+  const [missions]=await db.execute("SELECT id,title,due_at FROM work_missions ORDER BY created_at DESC LIMIT 500");
   const [units]=await db.execute("SELECT id,name FROM organizational_units WHERE is_active=1 ORDER BY name");
   let unreadCount=0;
   if(kind==="all"||kind==="report"){
     const [unread]=await db.execute(`SELECT COUNT(*) AS n FROM work_reports w JOIN users u ON u.id=w.employee_id ${reportWhere.length?"WHERE "+reportWhere.join(" AND ")+" AND ":"WHERE "}NOT EXISTS (SELECT 1 FROM audit_logs v WHERE v.actor_id=? AND v.action='president_viewed' AND v.entity_type='work_report' AND v.entity_id=w.id)`,[...reportParams,req.session.user.id]);
     unreadCount=Number(unread[0]?.n||0);
   }
-  res.set("Cache-Control","no-store").json({reports,attachments,units,unreadCount});
+  res.set("Cache-Control","no-store").json({reports,attachments,missionOutputs,employees,missions,units,unreadCount});
 });
 app.post("/api/archive/reports/:id/viewed",auth,president,requireCsrf,async(req,res)=>{
   const id=Number(req.params.id);
