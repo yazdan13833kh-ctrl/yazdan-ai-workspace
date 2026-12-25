@@ -113,7 +113,7 @@
       const data = await apiGet("/api/archive" + (query ? "?" + query : ""));
       fillSelect($("outputEmployee"), (data.employees || []).map((e) => ({
         value: e.id,
-        label: [e.first_name, e.last_name].filter(Boolean).join(" ") + (e.unit_name ? " · " + e.unit_name : "") + (e.account_status && e.account_status !== "active" ? " · " + e.account_status : "")
+        label: [e.first_name, e.last_name].filter(Boolean).join(" ") + (e.unit_name ? " · " + e.unit_name : "") + (e.account_status && e.account_status !== "active" ? " · " + ({invited:"دعوت‌شده",suspended:"تعلیق‌شده",disabled:"غیرفعال"}[e.account_status] || e.account_status) : "")
       })), "تمام کارکنان");
       fillSelect($("outputMission"), (data.missions || []).map((m) => ({ value: m.id, label: m.title + " · " + dateLabel(m.due_at) })), "تمام مأموریت‌ها");
       list.replaceChildren();
@@ -122,7 +122,10 @@
       const files = Array.isArray(data.attachments) ? data.attachments : [];
       const kind = $("outputKind")?.value || "all";
       let count = 0;
-      if (kind === "all" || kind === "report") {
+      const reportStatuses = ["submitted", "under_review", "accepted", "revision_requested"];
+      const missionStatuses = ["assigned", "in_progress", "submitted", "completed", "overdue"];
+      const fileStatuses = ["clean", "validated", "blocked", "failed"];
+      if ((kind === "all" || kind === "report") && (!status || reportStatuses.includes(status))) {
         reports.forEach((report) => {
           const body = node("div", "output-item-body");
           meta(body, "شرح فعالیت", report.description);
@@ -150,7 +153,7 @@
           count++;
         });
       }
-      if (kind === "all" || kind === "mission") {
+      if ((kind === "all" || kind === "mission") && (!status || missionStatuses.includes(status))) {
         missions.forEach((mission) => {
           const body = node("div", "output-item-body");
           meta(body, "شرح مأموریت", mission.mission_description);
@@ -178,7 +181,7 @@
           count++;
         });
       }
-      const visibleFiles = kind === "file" ? files : kind === "request" ? files.filter((f) => f.request_id) : kind === "all" ? files.filter((f) => f.request_id) : [];
+      const visibleFiles = kind === "file" && (!status || fileStatuses.includes(status)) ? files : kind === "request" && (!status || fileStatuses.includes(status)) ? files.filter((f) => f.request_id) : kind === "all" && (!status || fileStatuses.includes(status)) ? (fileStatuses.includes(status) ? files : files.filter((f) => f.request_id)) : [];
       if (visibleFiles.length) {
         const heading = node("h3", "archive-subheading", kind === "file" ? "همه فایل‌های پیوست" : "پیوست درخواست‌های دورکاری");
         list.append(heading);
