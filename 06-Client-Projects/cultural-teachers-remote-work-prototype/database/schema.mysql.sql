@@ -205,3 +205,17 @@ CREATE TABLE IF NOT EXISTS app_settings (
   setting_value VARCHAR(255) NOT NULL,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- A president's linked Google identity. No Gmail mailbox access or OAuth tokens are stored.
+CREATE TABLE IF NOT EXISTS user_google_accounts (
+  user_id BIGINT UNSIGNED NOT NULL,
+  google_sub VARCHAR(255) NOT NULL,
+  email VARCHAR(254) NOT NULL,
+  display_name VARCHAR(200) NULL,
+  status ENUM('connected','disconnected') NOT NULL DEFAULT 'connected',
+  connected_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id),
+  UNIQUE KEY uq_google_accounts_sub (google_sub),
+  CONSTRAINT fk_google_accounts_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
