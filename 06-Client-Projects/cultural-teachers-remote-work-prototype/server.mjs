@@ -250,7 +250,7 @@ app.get("/auth/google/callback",async(req,res)=>{
 });
 app.post("/api/google/disconnect",auth,requireCsrf,async(req,res)=>{await db.execute("DELETE FROM user_google_accounts WHERE user_id=?",[req.session.user.id]);await audit(req.session.user.id,"google_account_disconnected","google_account",req.session.user.id);res.set("Cache-Control","no-store").json({ok:true});});
 app.post("/api/password-reset/request",passwordResetLimiter,requireCsrf,async(req,res)=>{
-  const email=String(req.body?.email||"").trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)||email.length>254)return res.status(400).json({error:"نشانی ایمیل معتبر وارد کنید."});
+  const email=String(req.body?.email||"").trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return res.status(400).json({error:"نشانی ایمیل معتبر وارد کنید."});
   const generic={ok:true,message:"اگر این ایمیل قبلاً در حساب کاربری تأیید و به Gmail متصل شده باشد، کد بازیابی ارسال می‌شود."};
   const [rows]=await db.execute("SELECT u.id,g.email,g.refresh_token_ciphertext,g.granted_scopes FROM users u JOIN user_google_accounts g ON g.user_id=u.id WHERE LOWER(g.email)=? AND g.status='connected' AND u.account_status='active' LIMIT 1",[email]);
   if(!rows.length||!rows[0].refresh_token_ciphertext||!String(rows[0].granted_scopes||"").includes("https://www.googleapis.com/auth/gmail.send"))return res.set("Cache-Control","no-store").json(generic);
@@ -262,7 +262,7 @@ app.post("/api/password-reset/request",passwordResetLimiter,requireCsrf,async(re
 });
 app.post("/api/password-reset/confirm",passwordResetLimiter,requireCsrf,async(req,res)=>{
   const email=String(req.body?.email||"").trim().toLowerCase(),code=String(req.body?.code||"").trim(),newPassword=String(req.body?.newPassword||"");
-  if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)||!/^[0-9]{6}$/.test(code)||newPassword.length<12||newPassword.length>256)return res.status(400).json({error:"ایمیل، کد شش‌رقمی یا رمز جدید معتبر نیست."});
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^[0-9]{6}$/.test(code)||newPassword.length<12||newPassword.length>256)return res.status(400).json({error:"ایمیل، کد شش‌رقمی یا رمز جدید معتبر نیست."});
   const [rows]=await db.execute("SELECT u.id,r.code_hash,r.expires_at,r.attempts FROM users u JOIN user_google_accounts g ON g.user_id=u.id JOIN password_reset_codes r ON r.user_id=u.id WHERE LOWER(g.email)=? AND g.status='connected' AND u.account_status='active' LIMIT 1",[email]);
   if(!rows.length)return res.status(400).json({error:"کد بازیابی معتبر نیست یا منقضی شده است."});const row=rows[0];
   if(Number(row.attempts)>=5||new Date(row.expires_at)<=new Date())return res.status(400).json({error:"کد بازیابی معتبر نیست یا منقضی شده است."});
