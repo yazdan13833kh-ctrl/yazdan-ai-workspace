@@ -53,5 +53,9 @@ bash backup.sh
 backup_file="$(find backups -maxdepth 1 -type f -name 'farhangian-*.sql.gz.enc' -print -quit)"
 [[ -n "$backup_file" && -s "$backup_file" ]] || { echo "Encrypted backup file was not created." >&2; exit 1; }
 printf 'RESTORE\n' | bash restore.sh "$backup_file"
-SMOKE_BASE_URL="http://127.0.0.1:3000" node scripts/smoke-test.mjs
+if ! SMOKE_BASE_URL="http://127.0.0.1:3000" node scripts/smoke-test.mjs; then
+  docker compose -f docker-compose.yml -f docker-compose.ci.yml ps
+  docker compose -f docker-compose.yml -f docker-compose.ci.yml logs --tail=200 app mysql
+  exit 1
+fi
 echo "Clean Docker install, API smoke tests and encrypted backup/restore passed."
