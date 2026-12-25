@@ -172,7 +172,7 @@ async function sendGmailMessage(userId,to,subject,plainText){
   const tokenData=await tokenResponse.json();
   if(!tokenResponse.ok||!tokenData.access_token)throw Object.assign(new Error("تمدید مجوز Gmail ناموفق بود؛ اتصال گوگل را دوباره برقرار کنید."),{status:503});
   const encodedSubject=Buffer.from(subject,"utf8").toString("base64");
-  const rawMessage=["To: "+String(to).replace(/[\\r\\n]/g,""),"From: "+String(account.email).replace(/[\\r\\n]/g,""),"Subject: =?UTF-8?B?"+encodedSubject+"?=","MIME-Version: 1.0","Content-Type: text/plain; charset=UTF-8","Content-Transfer-Encoding: base64","",Buffer.from(plainText,"utf8").toString("base64")].join("\\r\\n");
+  const rawMessage=["To: "+String(to).replace(/[\r\n]/g,""),"From: "+String(account.email).replace(/[\r\n]/g,""),"Subject: =?UTF-8?B?"+encodedSubject+"?=","MIME-Version: 1.0","Content-Type: text/plain; charset=UTF-8","Content-Transfer-Encoding: base64","",Buffer.from(plainText,"utf8").toString("base64")].join("\r\n");
   const raw=Buffer.from(rawMessage,"utf8").toString("base64url");
   const response=await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send",{method:"POST",headers:{Authorization:"Bearer "+tokenData.access_token,"Content-Type":"application/json"},body:JSON.stringify({raw})});
   if(!response.ok){const details=await response.text();console.error("Gmail API send failed:",response.status,details.slice(0,400));throw Object.assign(new Error("ارسال ایمیل از Gmail انجام نشد؛ مجوز ارسال ایمیل را دوباره تأیید کنید."),{status:503});}
@@ -218,19 +218,19 @@ app.get("/auth/google/callback",async(req,res)=>{
 });
 app.post("/api/google/disconnect",auth,requireCsrf,async(req,res)=>{await db.execute("DELETE FROM user_google_accounts WHERE user_id=?",[req.session.user.id]);await audit(req.session.user.id,"google_account_disconnected","google_account",req.session.user.id);res.set("Cache-Control","no-store").json({ok:true});});
 app.post("/api/password-reset/request",passwordResetLimiter,requireCsrf,async(req,res)=>{
-  const email=String(req.body?.email||"").trim().toLowerCase();if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254)return res.status(400).json({error:"نشانی ایمیل معتبر وارد کنید."});
+  const email=String(req.body?.email||"").trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)||email.length>254)return res.status(400).json({error:"نشانی ایمیل معتبر وارد کنید."});
   const generic={ok:true,message:"اگر این ایمیل قبلاً در حساب کاربری تأیید و به Gmail متصل شده باشد، کد بازیابی ارسال می‌شود."};
   const [rows]=await db.execute("SELECT u.id,g.email,g.refresh_token_ciphertext,g.granted_scopes FROM users u JOIN user_google_accounts g ON g.user_id=u.id WHERE LOWER(g.email)=? AND g.status='connected' AND u.account_status='active' LIMIT 1",[email]);
   if(!rows.length||!rows[0].refresh_token_ciphertext||!String(rows[0].granted_scopes||"").includes("https://www.googleapis.com/auth/gmail.send"))return res.set("Cache-Control","no-store").json(generic);
   const userId=rows[0].id,code=crypto.randomInt(0,1000000).toString().padStart(6,"0");await db.execute("DELETE FROM password_reset_codes WHERE user_id=?",[userId]);
   await db.execute("INSERT INTO password_reset_codes (user_id,code_hash,expires_at,attempts) VALUES (?,?,DATE_ADD(NOW(),INTERVAL 10 MINUTE),0)",[userId,passwordResetHash(userId,code)]);
-  try{await sendGmailMessage(userId,email,"کد بازیابی رمز عبور سامانه دورکاری","کد یک‌بارمصرف بازیابی رمز عبور شما: "+code+"\\n\\nاین کد تا ۱۰ دقیقه معتبر است. اگر شما درخواست نداده‌اید، این پیام را نادیده بگیرید.");}
+  try{await sendGmailMessage(userId,email,"کد بازیابی رمز عبور سامانه دورکاری","کد یک‌بارمصرف بازیابی رمز عبور شما: "+code+"\n\nاین کد تا ۱۰ دقیقه معتبر است. اگر شما درخواست نداده‌اید، این پیام را نادیده بگیرید.");}
   catch(error){await db.execute("DELETE FROM password_reset_codes WHERE user_id=?",[userId]);return res.status(error.status||503).json({error:error.message||"ارسال کد بازیابی انجام نشد."});}
   res.set("Cache-Control","no-store").json(generic);
 });
 app.post("/api/password-reset/confirm",passwordResetLimiter,requireCsrf,async(req,res)=>{
   const email=String(req.body?.email||"").trim().toLowerCase(),code=String(req.body?.code||"").trim(),newPassword=String(req.body?.newPassword||"");
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||!/^[0-9]{6}$/.test(code)||newPassword.length<12||newPassword.length>256)return res.status(400).json({error:"ایمیل، کد شش‌رقمی یا رمز جدید معتبر نیست."});
+  if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)||!/^[0-9]{6}$/.test(code)||newPassword.length<12||newPassword.length>256)return res.status(400).json({error:"ایمیل، کد شش‌رقمی یا رمز جدید معتبر نیست."});
   const [rows]=await db.execute("SELECT u.id,r.code_hash,r.expires_at,r.attempts FROM users u JOIN user_google_accounts g ON g.user_id=u.id JOIN password_reset_codes r ON r.user_id=u.id WHERE LOWER(g.email)=? AND g.status='connected' AND u.account_status='active' LIMIT 1",[email]);
   if(!rows.length)return res.status(400).json({error:"کد بازیابی معتبر نیست یا منقضی شده است."});const row=rows[0];
   if(Number(row.attempts)>=5||new Date(row.expires_at)<=new Date())return res.status(400).json({error:"کد بازیابی معتبر نیست یا منقضی شده است."});
@@ -460,7 +460,7 @@ app.post("/api/requests/:id/review",auth,president,requireCsrf,async(req,res)=>{
 
 app.get("/api/search",auth,president,async(req,res)=>{
   const query=String(req.query.q||"").trim().slice(0,100);if(query.length<2)return res.json({employees:[],missions:[],reports:[],requests:[],attachments:[]});
-  const like="%"+query.replace(/[\\\\%_]/g," ")+"%";
+  const like="%"+query.replace(/[\\%_]/g," ")+"%";
   const [employees]=await db.execute("SELECT u.id,u.first_name,u.last_name,u.username,u.job_title,u.account_status,ou.name AS unit_name FROM users u LEFT JOIN organizational_units ou ON ou.id=u.unit_id WHERE u.role='employee' AND (u.first_name LIKE ? OR u.last_name LIKE ? OR CONCAT(u.first_name,' ',u.last_name) LIKE ? OR u.username LIKE ? OR u.job_title LIKE ? OR ou.name LIKE ?) ORDER BY u.first_name,u.last_name LIMIT 12",[like,like,like,like,like,like]);
   const [missions]=await db.execute("SELECT m.id,m.title,m.description,m.due_at,m.created_at,COUNT(a.id) AS assigned_count FROM work_missions m LEFT JOIN mission_assignments a ON a.mission_id=m.id WHERE m.title LIKE ? OR m.description LIKE ? GROUP BY m.id ORDER BY m.created_at DESC LIMIT 12",[like,like]);
   const [reports]=await db.execute("SELECT w.id,w.title,w.description,w.results,w.report_date,w.status,u.id AS employee_id,u.first_name,u.last_name FROM work_reports w JOIN users u ON u.id=w.employee_id WHERE w.title LIKE ? OR w.description LIKE ? OR w.results LIKE ? OR w.notes LIKE ? OR CONCAT(u.first_name,' ',u.last_name) LIKE ? ORDER BY w.created_at DESC LIMIT 12",[like,like,like,like,like]);
@@ -587,7 +587,7 @@ async function scanAttachmentWithClamAV(buffer){
     });
   });
 }
-function safeFileName(name){return String(name||"attachment").replace(/[\\/\\r\\n\\0]/g,"_").slice(0,180);}
+function safeFileName(name){return String(name||"attachment").replace(/[\\/\r\n\\0]/g,"_").slice(0,180);}
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function safeArgb(value){const hex=String(value||"").replace(/^FF/i,"");return /^[0-9a-f]{6}$/i.test(hex)?"#"+hex:null;}
 function excelCellStyle(cell){
@@ -659,7 +659,7 @@ app.post("/api/attachments",auth,requireCsrf,attachmentUpload.single("file"),asy
   await audit(req.session.user.id,"attachment_uploaded","file_attachment",r.insertId,{mimeType:mime,size:buf.length});
   res.status(201).json({id:r.insertId,name:safeFileName(req.file.originalname),size:buf.length});
 });
-app.get("/api/attachments/:id/download",auth,async(req,res)=>{const [rows]=await db.execute("SELECT f.*,COALESCE(w.employee_id,r.employee_id,a.employee_id) AS owner_id FROM file_attachments f LEFT JOIN work_reports w ON w.id=f.report_id LEFT JOIN remote_work_requests r ON r.id=f.request_id LEFT JOIN mission_assignments a ON a.mission_id=f.mission_id AND a.employee_id=f.uploaded_by WHERE f.id=? LIMIT 1",[Number(req.params.id)]);const f=rows[0];if(!f)return res.status(404).send("فایل پیدا نشد.");if(req.session.user.role!=="president"&&f.owner_id!==req.session.user.id)return res.status(403).send("دسترسی مجاز نیست.");if(!["validated","clean"].includes(f.scan_status)||!f.file_data)return res.status(423).send("فایل هنوز برای دریافت آماده نیست.");const name=String(f.original_name||"download").replace(/[\\r\\n"]/g,"_");res.set("Cache-Control","private, no-store").set("X-Content-Type-Options","nosniff").set("Content-Disposition","attachment; filename*=UTF-8''"+encodeURIComponent(name)).type(f.mime_type||"application/octet-stream").send(Buffer.from(f.file_data));});
+app.get("/api/attachments/:id/download",auth,async(req,res)=>{const [rows]=await db.execute("SELECT f.*,COALESCE(w.employee_id,r.employee_id,a.employee_id) AS owner_id FROM file_attachments f LEFT JOIN work_reports w ON w.id=f.report_id LEFT JOIN remote_work_requests r ON r.id=f.request_id LEFT JOIN mission_assignments a ON a.mission_id=f.mission_id AND a.employee_id=f.uploaded_by WHERE f.id=? LIMIT 1",[Number(req.params.id)]);const f=rows[0];if(!f)return res.status(404).send("فایل پیدا نشد.");if(req.session.user.role!=="president"&&f.owner_id!==req.session.user.id)return res.status(403).send("دسترسی مجاز نیست.");if(!["validated","clean"].includes(f.scan_status)||!f.file_data)return res.status(423).send("فایل هنوز برای دریافت آماده نیست.");const name=String(f.original_name||"download").replace(/[\r\n"]/g,"_");res.set("Cache-Control","private, no-store").set("X-Content-Type-Options","nosniff").set("Content-Disposition","attachment; filename*=UTF-8''"+encodeURIComponent(name)).type(f.mime_type||"application/octet-stream").send(Buffer.from(f.file_data));});
 app.get("/api/attachments/:id/preview",auth,async(req,res)=>{
   const [rows]=await db.execute("SELECT f.*,COALESCE(w.employee_id,r.employee_id,a.employee_id) AS owner_id FROM file_attachments f LEFT JOIN work_reports w ON w.id=f.report_id LEFT JOIN remote_work_requests r ON r.id=f.request_id LEFT JOIN mission_assignments a ON a.mission_id=f.mission_id AND a.employee_id=f.uploaded_by WHERE f.id=? LIMIT 1",[Number(req.params.id)]);
   const f=rows[0];if(!f)return res.status(404).send("فایل پیدا نشد.");
