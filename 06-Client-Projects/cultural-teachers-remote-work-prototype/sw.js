@@ -1,5 +1,5 @@
-const CACHE_NAME = "farhangian-remote-demo-v19";
-const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
+const CACHE_NAME = "farhangian-remote-demo-v20";
+const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./archive.js", "./outputs.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
