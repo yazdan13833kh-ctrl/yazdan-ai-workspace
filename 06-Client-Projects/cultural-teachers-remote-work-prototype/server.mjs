@@ -143,6 +143,38 @@ async function migrate() {
       }
       await conn.execute("INSERT INTO app_settings(setting_key,setting_value) VALUES('demo_password_hardening',?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)",[hardeningVersion]);
     }
+    // Explicit one-time cleanup of disposable staging data only.
+    // The president login and schema are retained; all employee/demo content is removed.
+    if(process.env.STAGING_PURGE_TEST_DATA_ONCE==="true"){
+      if(process.env.RAILWAY_ENVIRONMENT_NAME!=="staging")throw new Error("Staging data purge is blocked outside the staging environment.");
+      const purgeVersion="staging-test-data-purged-v1";
+      const [purgeMarkers]=await conn.execute("SELECT setting_value FROM app_settings WHERE setting_key='staging_test_data_purged' LIMIT 1");
+      if(!purgeMarkers.length||purgeMarkers[0].setting_value!==purgeVersion){
+        const [presidentCount]=await conn.execute("SELECT COUNT(*) AS n FROM users WHERE role='president'");
+        if(Number(presidentCount[0]?.n||0)!==1)throw new Error("Staging purge stopped: exactly one president account must exist.");
+        await conn.beginTransaction();
+        try{
+          await conn.execute("DELETE FROM file_attachments");
+          await conn.execute("DELETE FROM work_reports");
+          await conn.execute("DELETE FROM remote_work_requests");
+          await conn.execute("DELETE FROM mission_assignments");
+          await conn.execute("DELETE FROM work_missions");
+          await conn.execute("DELETE FROM private_messages");
+          await conn.execute("DELETE FROM auth_sessions");
+          await conn.execute("DELETE FROM password_reset_codes");
+          await conn.execute("DELETE FROM user_google_accounts");
+          await conn.execute("DELETE FROM audit_logs");
+          await conn.execute("DELETE FROM users WHERE role='employee'");
+          await conn.execute("UPDATE users SET unit_id=NULL");
+          await conn.execute("DELETE FROM organizational_units");
+          await conn.execute("DELETE FROM sessions");
+          await conn.execute("DELETE FROM app_settings WHERE setting_key NOT IN ('president_bootstrap_version','demo_password_hardening')");
+          await conn.execute("INSERT INTO app_settings(setting_key,setting_value) VALUES('staging_test_data_purged',?)",[purgeVersion]);
+          await conn.commit();
+        }catch(error){await conn.rollback();throw error;}
+        console.log("One-time staging cleanup completed: employee accounts, missions, requests, reports, files, messages and test logs removed; president retained.");
+      }
+    }
     const [presidentRows]=await conn.execute("SELECT password_hash,account_status,locked_until FROM users WHERE role='president' ORDER BY id LIMIT 1");
     const [employeeCountRows]=await conn.execute("SELECT COUNT(*) AS n FROM users WHERE role='employee' AND account_status='active'");
     const presidentReady=presidentRows.length===1&&!!presidentRows[0].password_hash&&presidentRows[0].account_status==="active"&&(!presidentRows[0].locked_until||new Date(presidentRows[0].locked_until)<=new Date());
