@@ -82,7 +82,7 @@ body{background:var(--bg);color:var(--ink)}
 .jalali-date-wrap>input.jalali-date{flex:1;min-width:0;width:100%}
 .jalali-date-trigger{flex:0 0 46px;min-width:46px;border:1px solid var(--line);border-radius:11px;background:#f0f6f8;color:var(--navy);font-size:22px;cursor:pointer}
 .jalali-date-trigger:focus-visible{outline:3px solid #45a6d5;outline-offset:2px}
-.jalali-native-picker{position:absolute!important;left:48px;top:50%;width:2px!important;height:2px!important;opacity:0!important;pointer-events:none!important;border:0!important;padding:0!important}
+.jalali-calendar{position:absolute;z-index:80;top:calc(100% + 7px);left:0;width:min(310px,calc(100vw - 48px));padding:12px;background:#fff;border:1px solid #dce5ee;border-radius:15px;box-shadow:0 14px 36px #102a4330;direction:rtl}.jalali-calendar[hidden]{display:none}.jalali-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.jalali-calendar-head strong{font-size:13px;color:var(--navy)}.jalali-calendar-head button{width:34px;height:32px;border:1px solid var(--line);border-radius:9px;background:#f2f6fa;color:var(--navy);font-size:20px;cursor:pointer}.jalali-calendar-weekdays,.jalali-calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.jalali-calendar-weekdays{margin-bottom:5px;color:var(--muted);font-size:10px}.jalali-calendar-days button{height:34px;border:1px solid transparent;border-radius:9px;background:#f5f8fb;color:var(--ink);font:12px Vazirmatn;cursor:pointer}.jalali-calendar-days button:hover{border-color:var(--cyan);background:#eaf7f8}.jalali-calendar-days button.selected{background:var(--navy);color:#fff}.jalali-calendar-blank{height:34px}
 </style>
 </head>
 <body>
@@ -164,7 +164,42 @@ function getDateValue(inputOrId){const el=typeof inputOrId==='string'?document.g
 function reasonText(v){return v&&v!=="سایر موارد"&&v!=="سایر"?v:"درخواست دورکاری";}
 function reportStatusText(v){return ({submitted:"ارسال‌شده",under_review:"در حال بررسی",approved:"تأییدشده",rejected:"ردشده",revision_requested:"نیازمند اصلاح",completed:"تکمیل‌شده"})[v]||"ثبت‌شده";}
 document.querySelectorAll('.clickable-stat').forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click();}}));
-document.querySelectorAll('[data-jalali-date]').forEach(el=>{const wrap=document.createElement('div');wrap.className='jalali-date-wrap';el.parentNode.insertBefore(wrap,el);wrap.appendChild(el);const trigger=document.createElement('button');trigger.type='button';trigger.className='jalali-date-trigger';trigger.textContent='▦';trigger.setAttribute('aria-label','باز کردن تقویم و انتخاب تاریخ');trigger.title='انتخاب تاریخ از تقویم';const picker=document.createElement('input');picker.type='date';picker.className='jalali-native-picker';picker.tabIndex=-1;picker.setAttribute('aria-hidden','true');wrap.append(trigger,picker);trigger.addEventListener('click',()=>{const current=getDateValue(el);picker.value=current||new Date().toISOString().slice(0,10);try{if(typeof picker.showPicker==='function')picker.showPicker();else picker.click();}catch(_){picker.click();}});picker.addEventListener('change',()=>{if(picker.value){el.value=gregorianToJalali(picker.value);el.setCustomValidity('');el.dispatchEvent(new Event('input',{bubbles:true}));}});el.addEventListener('blur',()=>{if(el.value&&!getDateValue(el))el.setCustomValidity('تاریخ شمسی معتبر وارد کنید؛ نمونه: ۱۴۰۵/۱۰/۰۴');else el.setCustomValidity('');});el.addEventListener('input',()=>el.setCustomValidity(''));});
+function persianDigits(value){return String(value).replace(/\\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)]);}
+function jalaliMonthParts(value){const m=latinDigits(value).match(/^(\\d{4})[\\/.\\-](\\d{1,2})[\\/.\\-](\\d{1,2})$/);return m?{year:+m[1],month:+m[2],day:+m[3]}:null;}
+document.querySelectorAll('[data-jalali-date]').forEach(el=>{
+ const wrap=document.createElement('div');wrap.className='jalali-date-wrap';el.parentNode.insertBefore(wrap,el);wrap.appendChild(el);
+ const trigger=document.createElement('button');trigger.type='button';trigger.className='jalali-date-trigger';trigger.textContent='▦';trigger.setAttribute('aria-label','باز کردن تقویم شمسی');trigger.title='انتخاب تاریخ شمسی';
+ const popup=document.createElement('div');popup.className='jalali-calendar';popup.hidden=true;
+ const head=document.createElement('div');head.className='jalali-calendar-head';
+ const prev=document.createElement('button');prev.type='button';prev.textContent='‹';prev.setAttribute('aria-label','ماه قبل');
+ const caption=document.createElement('strong');
+ const next=document.createElement('button');next.type='button';next.textContent='›';next.setAttribute('aria-label','ماه بعد');
+ head.append(prev,caption,next);
+ const weekdays=document.createElement('div');weekdays.className='jalali-calendar-weekdays';
+ ['ش','ی','د','س','چ','پ','ج'].forEach(x=>{const d=document.createElement('span');d.textContent=x;weekdays.appendChild(d);});
+ const days=document.createElement('div');days.className='jalali-calendar-days';popup.append(head,weekdays,days);wrap.append(trigger,popup);
+ let view={year:1405,month:1};
+ const monthFormatter=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'long',timeZone:'UTC'});
+ function renderCalendar(){
+  const firstIso=jalaliToGregorian(view.year+'/'+view.month+'/1');if(!firstIso)return;
+  const first=new Date(firstIso+'T00:00:00Z');caption.textContent=monthFormatter.format(first);
+  days.innerHTML='';const offset=(first.getUTCDay()+1)%7;
+  for(let i=0;i<offset;i++){const blank=document.createElement('span');blank.className='jalali-calendar-blank';days.appendChild(blank);}
+  for(let day=1;day<=31;day++){
+   const iso=jalaliToGregorian(view.year+'/'+view.month+'/'+day);if(!iso)break;
+   const b=document.createElement('button');b.type='button';b.textContent=persianDigits(day);
+   const selected=jalaliMonthParts(el.value);if(selected&&selected.year===view.year&&selected.month===view.month&&selected.day===day)b.classList.add('selected');
+   b.addEventListener('click',()=>{el.value=persianDigits(view.year)+'/'+persianDigits(String(view.month).padStart(2,'0'))+'/'+persianDigits(String(day).padStart(2,'0'));el.setCustomValidity('');el.dispatchEvent(new Event('input',{bubbles:true}));popup.hidden=true;});
+   days.appendChild(b);
+  }
+ }
+ function shiftMonth(delta){view.month+=delta;if(view.month<1){view.month=12;view.year--;}if(view.month>12){view.month=1;view.year++;}renderCalendar();}
+ prev.addEventListener('click',()=>shiftMonth(-1));next.addEventListener('click',()=>shiftMonth(1));
+ trigger.addEventListener('click',()=>{const current=jalaliMonthParts(el.value)||jalaliMonthParts(gregorianToJalali(new Date().toISOString().slice(0,10)));if(current)view={year:current.year,month:current.month};renderCalendar();popup.hidden=!popup.hidden;});
+ document.addEventListener('click',e=>{if(!wrap.contains(e.target))popup.hidden=true;});
+ el.addEventListener('blur',()=>{if(el.value&&!getDateValue(el))el.setCustomValidity('تاریخ شمسی معتبر وارد کنید؛ نمونه: ۱۴۰۵/۱۰/۰۴');else el.setCustomValidity('');});
+ el.addEventListener('input',()=>el.setCustomValidity(''));
+});
 document.addEventListener('submit',e=>{for(const el of e.target.querySelectorAll('[data-jalali-date]')){const valid=!el.value||!!getDateValue(el);el.setCustomValidity(valid?'':'تاریخ شمسی معتبر وارد کنید؛ نمونه: ۱۴۰۵/۱۰/۰۴');if(!valid){e.preventDefault();el.reportValidity();return;}}},true);
 const titles={dashboard:'داشبورد مدیریتی',requests:'درخواست‌های دورکاری',staff:'مدیریت کارکنان',passwords:'مدیریت حساب و رمزها',outputs:'خروجی فعالیت‌ها',reports:'گزارش‌های مدیریتی',new:'ثبت درخواست جدید',quality:'کنترل کیفیت و پیشنهادها',panels:'پنل‌های کاربران',myhistory:'سوابق شخصی من',messages:'گفت‌وگوها',missions:'مأموریت‌ها',settings:'تنظیمات حساب'};
 let pageHistory=[];let currentPage='dashboard';
