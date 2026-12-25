@@ -33,6 +33,8 @@ jobs:
         run: node --check server.mjs && node --check archive.js && node --check outputs.js
       - name: Validate application structure and inline JavaScript
         run: node scripts/validate-demo.mjs
+      - name: Validate self-hosted Compose configuration
+        run: cp .env.example .env && docker compose config --quiet
       - name: Check installer and backup shell syntax
         run: bash -n install.sh && bash -n backup.sh && bash -n restore.sh
       - name: Smoke-test live staging API and security boundaries
