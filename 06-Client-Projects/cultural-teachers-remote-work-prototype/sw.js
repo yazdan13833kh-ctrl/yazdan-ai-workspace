@@ -1,4 +1,4 @@
-const CACHE_NAME = "farhangian-remote-demo-v4";
+const CACHE_NAME = "farhangian-remote-demo-v5";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -30,4 +30,12 @@ self.addEventListener("fetch", (event) => {
       return response;
     }).catch(() => caches.match(request).then((cached) => cached || caches.match("./index.html")))
   );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+    for (const client of clients) if ("focus" in client) return client.focus();
+    if (self.clients.openWindow) return self.clients.openWindow("./");
+  }));
 });
