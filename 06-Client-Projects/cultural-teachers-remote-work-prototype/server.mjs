@@ -423,7 +423,7 @@ app.get("/api/archive",auth,president,async(req,res)=>{
   const status=String(req.query.status||"").trim();
   const employeeId=employeeIdRaw?Number(employeeIdRaw):null;
   const missionId=missionIdRaw?Number(missionIdRaw):null;
-  const allowedStatuses=new Set(["assigned","in_progress","submitted","completed","overdue"]);
+  const allowedStatuses=new Set(["assigned","in_progress","submitted","completed","overdue","under_review","accepted","revision_requested","clean","validated","blocked","failed"]);
   if(employeeIdRaw&&(!/^\d+$/.test(employeeIdRaw)||!Number.isSafeInteger(employeeId)||employeeId<1))return res.status(400).json({error:"کارمند انتخاب‌شده معتبر نیست."});
   if(missionIdRaw&&(!/^\d+$/.test(missionIdRaw)||!Number.isSafeInteger(missionId)||missionId<1))return res.status(400).json({error:"مأموریت انتخاب‌شده معتبر نیست."});
   if(status&&!allowedStatuses.has(status))return res.status(400).json({error:"وضعیت انتخاب‌شده معتبر نیست."});
@@ -439,6 +439,7 @@ app.get("/api/archive",auth,president,async(req,res)=>{
   if(employee){reportWhere.push("(u.first_name LIKE ? OR u.last_name LIKE ? OR CONCAT(u.first_name,' ',u.last_name) LIKE ? OR w.title LIKE ?)");reportParams.push(like,like,like,like);}
   if(unitId){reportWhere.push("u.unit_id=?");reportParams.push(unitId);}
   if(employeeId){reportWhere.push("u.id=?");reportParams.push(employeeId);}
+  if(["submitted","under_review","accepted","revision_requested"].includes(status)){reportWhere.push("w.status=?");reportParams.push(status);}
   if(from){reportWhere.push("DATE(w.created_at)>=?");reportParams.push(from);}
   if(to){reportWhere.push("DATE(w.created_at)<=?");reportParams.push(to);}
   let reports=[];
@@ -450,13 +451,14 @@ app.get("/api/archive",auth,president,async(req,res)=>{
   if(employee){fileWhere.push("(owner.first_name LIKE ? OR owner.last_name LIKE ? OR CONCAT(owner.first_name,' ',owner.last_name) LIKE ? OR f.original_name LIKE ?)");fileParams.push(like,like,like,like);}
   if(unitId){fileWhere.push("owner.unit_id=?");fileParams.push(unitId);}
   if(employeeId){fileWhere.push("owner.id=?");fileParams.push(employeeId);}
+  if(["clean","validated","blocked","failed"].includes(status)){fileWhere.push("f.scan_status=?");fileParams.push(status);}
   if(from){fileWhere.push("DATE(f.created_at)>=?");fileParams.push(from);}
   if(to){fileWhere.push("DATE(f.created_at)<=?");fileParams.push(to);}
   if(kind==="report")fileWhere.push("f.report_id IS NOT NULL");
   if(kind==="mission")fileWhere.push("f.mission_id IS NOT NULL");
   if(kind==="request")fileWhere.push("f.request_id IS NOT NULL");
   const attachments=[];
-  const [attachmentRows]=await db.execute(`SELECT f.id,f.report_id,f.request_id,f.mission_id,f.original_name,f.mime_type,f.file_size,f.scan_status,f.created_at,owner.first_name,owner.last_name,owner.unit_id,ou.name AS unit_name,CASE WHEN f.mission_id IS NOT NULL THEN 'خروجی مأموریت' WHEN f.request_id IS NOT NULL THEN 'پیوست درخواست دورکاری' ELSE 'فایل پیوست گزارش' END AS output_type,COALESCE(w.title,m.title,CONCAT('درخواست دورکاری شماره ',r.id)) AS related_title FROM file_attachments f LEFT JOIN work_reports w ON w.id=f.report_id LEFT JOIN remote_work_requests r ON r.id=f.request_id LEFT JOIN mission_assignments ma ON ma.mission_id=f.mission_id AND ma.employee_id=f.uploaded_by LEFT JOIN work_missions m ON m.id=f.mission_id JOIN users owner ON owner.id=COALESCE(w.employee_id,r.employee_id,ma.employee_id,f.uploaded_by) LEFT JOIN organizational_units ou ON ou.id=owner.unit_id ${fileWhere.length?"WHERE "+fileWhere.join(" AND "):""} ORDER BY f.created_at DESC LIMIT 300`,fileParams);
+  const [attachmentRows]=await db.execute(`SELECT f.id,f.uploaded_by,owner.id AS owner_id,f.report_id,f.request_id,f.mission_id,f.original_name,f.mime_type,f.file_size,f.scan_status,f.created_at,owner.first_name,owner.last_name,owner.unit_id,ou.name AS unit_name,CASE WHEN f.mission_id IS NOT NULL THEN 'خروجی مأموریت' WHEN f.request_id IS NOT NULL THEN 'پیوست درخواست دورکاری' ELSE 'فایل پیوست گزارش' END AS output_type,COALESCE(w.title,m.title,CONCAT('درخواست دورکاری شماره ',r.id)) AS related_title FROM file_attachments f LEFT JOIN work_reports w ON w.id=f.report_id LEFT JOIN remote_work_requests r ON r.id=f.request_id LEFT JOIN mission_assignments ma ON ma.mission_id=f.mission_id AND ma.employee_id=f.uploaded_by LEFT JOIN work_missions m ON m.id=f.mission_id JOIN users owner ON owner.id=COALESCE(w.employee_id,r.employee_id,ma.employee_id,f.uploaded_by) LEFT JOIN organizational_units ou ON ou.id=owner.unit_id ${fileWhere.length?"WHERE "+fileWhere.join(" AND "):""} ORDER BY f.created_at DESC LIMIT 300`,fileParams);
   attachments.push(...attachmentRows);
 
   let missionOutputs=[];
@@ -464,7 +466,7 @@ app.get("/api/archive",auth,president,async(req,res)=>{
     const missionWhere=[],missionParams=[];
     if(employeeId){missionWhere.push("a.employee_id=?");missionParams.push(employeeId);}
     if(missionId){missionWhere.push("a.mission_id=?");missionParams.push(missionId);}
-    if(status){missionWhere.push("a.status=?");missionParams.push(status);}
+    if(["assigned","in_progress","submitted","completed","overdue"].includes(status)){missionWhere.push("a.status=?");missionParams.push(status);}
     if(from){missionWhere.push("DATE(COALESCE(a.submitted_at,a.updated_at))>=?");missionParams.push(from);}
     if(to){missionWhere.push("DATE(COALESCE(a.submitted_at,a.updated_at))<=?");missionParams.push(to);}
     if(employee){missionWhere.push("(u.first_name LIKE ? OR u.last_name LIKE ? OR CONCAT(u.first_name,' ',u.last_name) LIKE ? OR m.title LIKE ? OR a.employee_note LIKE ?)");missionParams.push(like,like,like,like,like);}
@@ -687,6 +689,7 @@ app.post("/api/messages",auth,requireCsrf,async(req,res)=>{
 // Serve only the public app shell; never expose source code, SQL migrations, or environment examples.
 app.get(["/","/index.html"],(_req,res)=>res.sendFile(path.join(__dirname,"index.html")));
 app.get("/archive.js",(_req,res)=>res.type("application/javascript").sendFile(path.join(__dirname,"archive.js")));
+app.get("/outputs.js",(_req,res)=>res.type("application/javascript").sendFile(path.join(__dirname,"outputs.js")));
 app.get("/manifest.webmanifest",(_req,res)=>res.type("application/manifest+json").sendFile(path.join(__dirname,"manifest.webmanifest")));
 app.get("/icon.svg",(_req,res)=>res.type("image/svg+xml").sendFile(path.join(__dirname,"icon.svg")));
 app.get("/sw.js",(_req,res)=>res.type("application/javascript").sendFile(path.join(__dirname,"sw.js")));
