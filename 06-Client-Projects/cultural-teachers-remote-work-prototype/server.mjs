@@ -417,7 +417,7 @@ app.post("/api/attachments",auth,requireCsrf,attachmentUpload.single("file"),asy
   res.status(201).json({id:r.insertId,name:safeFileName(req.file.originalname),size:buf.length});
 });
 app.get("/api/attachments/:id/preview",auth,async(req,res)=>{
-  const [rows]=await db.execute("SELECT f.*,COALESCE(w.employee_id,r.employee_id) AS owner_id FROM file_attachments f LEFT JOIN work_reports w ON w.id=f.report_id LEFT JOIN remote_work_requests r ON r.id=f.request_id WHERE f.id=? LIMIT 1",[Number(req.params.id)]);
+  const [rows]=await db.execute("SELECT f.*,COALESCE(w.employee_id,r.employee_id,a.employee_id) AS owner_id FROM file_attachments f LEFT JOIN work_reports w ON w.id=f.report_id LEFT JOIN remote_work_requests r ON r.id=f.request_id LEFT JOIN mission_assignments a ON a.mission_id=f.mission_id AND a.employee_id=f.uploaded_by WHERE f.id=? LIMIT 1",[Number(req.params.id)]);
   const f=rows[0];if(!f)return res.status(404).send("فایل پیدا نشد.");
   if(req.session.user.role!=="president"&&f.owner_id!==req.session.user.id)return res.status(403).send("دسترسی مجاز نیست.");
   if(!["validated","clean"].includes(f.scan_status)||!f.file_data)return res.status(423).send("فایل هنوز برای پیش‌نمایش آماده نیست.");
