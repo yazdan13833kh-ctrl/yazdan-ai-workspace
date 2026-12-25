@@ -1,0 +1,35 @@
+name: Farhangian staging validation
+
+on:
+  push:
+    branches:
+      - release/farhangian-final-hardening
+    paths:
+      - "06-Client-Projects/cultural-teachers-remote-work-prototype/**"
+      - ".github/workflows/farhangian-staging-validation.yml"
+  pull_request:
+    paths:
+      - "06-Client-Projects/cultural-teachers-remote-work-prototype/**"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 06-Client-Projects/cultural-teachers-remote-work-prototype
+    steps:
+      - name: Checkout reviewed source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check backend syntax
+        run: node --check server.mjs
+      - name: Validate application structure and inline JavaScript
+        run: node scripts/validate-demo.mjs
