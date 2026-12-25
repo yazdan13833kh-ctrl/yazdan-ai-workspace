@@ -45,7 +45,7 @@ const required = [
   'id="archive"',
   'id="archiveFilters"',
   'id="employeeArchiveList"',
-  'id="googleAccountPanel"',
+  'id="googleAccountPanel"',\n  'id="passwordResetRequestForm"',\n  'id="passwordResetVerifyForm"',\n  'id="presidentQuickSearchResults"',
   'src="./archive.js"',
   'id="presidentOutputFilters"',
   'id="outputEmployee"',
@@ -75,7 +75,7 @@ if (!server.includes('req.session.save(err=>') || !server.includes('ADMIN_INITIA
     !server.includes('mammoth.convertToHtml') || !server.includes('ExcelJS.Workbook') || !server.includes('excelCellStyle(cell)') ||
     !server.includes('Account self-check:') || !server.includes('50*1024*1024') || !server.includes('350*1024*1024') || !server.includes('app.get("/api/exports/"+kind+".xlsx"') ||
     !server.includes('app.get("/api/exports/"+kind+"/print"') || !server.includes('app.get("/api/dashboard/summary"') || !server.includes('app.get("/api/messages/unread-count"') || !server.includes('app.post("/api/missions/:id/submit"') ||
-    !server.includes('app.get("/api/archive",auth,president') || !server.includes('app.get("/api/google/connect",auth,president') || !server.includes('app.get("/auth/google/callback"') || !server.includes('app.get("/archive.js"') || !server.includes('app.get("/outputs.js"') || !server.includes('missionOutputs=rows') || !server.includes('a.mission_id=?') ||
+    !server.includes('app.get("/api/archive",auth,president') || !server.includes('app.get("/api/google/connect",auth') || !server.includes('app.post("/api/password-reset/request"') || !server.includes('app.post("/api/password-reset/confirm"') || !server.includes('app.get("/api/search",auth,president') || !server.includes('app.get("/auth/google/callback"') || !server.includes('app.get("/archive.js"') || !server.includes('app.get("/outputs.js"') || !server.includes('missionOutputs=rows') || !server.includes('a.mission_id=?') ||
     !server.includes('app.post("/api/users/:id/status"') || !server.includes('app.post("/api/users/:id/reset-password"') || !packageJson.dependencies.mammoth || !packageJson.dependencies["sanitize-html"]) {
   throw new Error("CSRF session persistence or secure account provisioning is missing.");
 }
