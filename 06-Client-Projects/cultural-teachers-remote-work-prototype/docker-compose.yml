@@ -1,0 +1,57 @@
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQLDATABASE:?Set MYSQLDATABASE in .env}
+      MYSQL_USER: ${MYSQLUSER:?Set MYSQLUSER in .env}
+      MYSQL_PASSWORD: ${MYSQLPASSWORD:?Set MYSQLPASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$\${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks: [private]
+
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    volumes:
+      - clamav_data:/var/lib/clamav
+    networks: [private]
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      MYSQLHOST: mysql
+      MYSQLPORT: 3306
+      CLAMAV_HOST: clamav
+      CLAMAV_PORT: 3310
+      REQUIRE_ANTIVIRUS_SCAN: "true"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      clamav:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    networks: [private]
+
+volumes:
+  mysql_data:
+  clamav_data:
+
+networks:
+  private:
+    driver: bridge
