@@ -454,6 +454,10 @@ app.post("/api/missions/:id/progress",auth,requireCsrf,async(req,res)=>{
   await audit(req.session.user.id,"mission_progress_updated","mission_assignment",Number(req.params.id),{progress,status});
   res.json({ok:true});
 });
+app.get("/api/messages/unread-count",auth,async(req,res)=>{
+  const [rows]=await db.execute("SELECT COUNT(*) AS n FROM private_messages WHERE recipient_id=? AND read_at IS NULL",[req.session.user.id]);
+  res.set("Cache-Control","no-store").json({unreadCount:Number(rows[0]?.n||0)});
+});
 app.get("/api/messages/:userId",auth,async(req,res)=>{
   const other=Number(req.params.userId);if(req.session.user.role!=="president" && other!==1)return res.status(403).json({error:"دسترسی به این گفت‌وگو مجاز نیست."});
   await db.execute("UPDATE private_messages SET read_at=NOW() WHERE sender_id=? AND recipient_id=? AND read_at IS NULL",[other,req.session.user.id]);
