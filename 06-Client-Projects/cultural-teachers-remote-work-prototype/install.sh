@@ -25,6 +25,7 @@ for key in "${required[@]}"; do
 done
 [[ "$MYSQLPASSWORD" =~ ^[A-Za-z0-9._-]+$ ]] || fail "MYSQLPASSWORD باید فقط شامل حروف، اعداد، نقطه، زیرخط یا خط تیره باشد."
 [[ "$MYSQL_ROOT_PASSWORD" =~ ^[A-Za-z0-9._-]+$ ]] || fail "MYSQL_ROOT_PASSWORD باید فقط شامل حروف، اعداد، نقطه، زیرخط یا خط تیره باشد."
+[[ "$ADMIN_INITIAL_PASSWORD" =~ ^[A-Za-z0-9._-]+$ ]] || fail "ADMIN_INITIAL_PASSWORD باید از حروف، اعداد، نقطه، زیرخط یا خط تیره تشکیل شود؛ از یک مقدار تصادفی hex استفاده کنید."
 [[ ${#SESSION_SECRET} -ge 32 ]] || fail "SESSION_SECRET باید حداقل ۳۲ نویسه باشد."
 [[ ${#CSRF_SECRET} -ge 32 ]] || fail "CSRF_SECRET باید حداقل ۳۲ نویسه باشد."
 [[ "$PII_ENCRYPTION_KEY" =~ ^[0-9a-fA-F]{64}$ ]] || fail "PII_ENCRYPTION_KEY باید دقیقاً ۶۴ رقم هگزادسیمال باشد."
