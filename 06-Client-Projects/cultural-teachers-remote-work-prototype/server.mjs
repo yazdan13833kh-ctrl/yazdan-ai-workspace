@@ -28,18 +28,23 @@ const configuredCsrfSecret = String(process.env.CSRF_SECRET || "");
 if (isProduction && !configuredSessionSecret) throw new Error("SESSION_SECRET is required in production; do not use an ephemeral session secret.");
 if (isProduction && !configuredCsrfSecret) throw new Error("CSRF_SECRET is required in production; do not use an ephemeral CSRF secret.");
 if (isProduction && !/^[0-9a-f]{64}$/i.test(process.env.PII_ENCRYPTION_KEY || "")) throw new Error("PII_ENCRYPTION_KEY must be a 32-byte hex secret in production.");
+const mysqlSsl = process.env.MYSQL_SSL === "false" ? undefined : {
+  minVersion: "TLSv1.2",
+  rejectUnauthorized: process.env.MYSQL_SSL_REJECT_UNAUTHORIZED !== "false",
+  ...(process.env.MYSQL_SSL_CA ? { ca: await fs.readFile(process.env.MYSQL_SSL_CA) } : {})
+};
 
 const db = mysql.createPool({
   host: process.env.MYSQLHOST, port: Number(process.env.MYSQLPORT || 3306),
   user: process.env.MYSQLUSER, password: process.env.MYSQLPASSWORD,
   database: process.env.MYSQLDATABASE, waitForConnections: true,
-  connectionLimit: 10, queueLimit: 0, charset: "utf8mb4", ssl: { minVersion: "TLSv1.2", rejectUnauthorized: false }
+  connectionLimit: 10, queueLimit: 0, charset: "utf8mb4", ssl: mysqlSsl
 });
 const MySQLStore = MySQLStoreFactory(session);
 const sessionStore = new MySQLStore({
   host: process.env.MYSQLHOST, port: Number(process.env.MYSQLPORT || 3306),
   user: process.env.MYSQLUSER, password: process.env.MYSQLPASSWORD,
-  database: process.env.MYSQLDATABASE, ssl: { minVersion: "TLSv1.2", rejectUnauthorized: false }, clearExpired: true,
+  database: process.env.MYSQLDATABASE, ssl: mysqlSsl, clearExpired: true,
   checkExpirationInterval: 15 * 60 * 1000, expiration: 8 * 60 * 60 * 1000
 });
 const cookieSecure = process.env.NODE_ENV === "production";
