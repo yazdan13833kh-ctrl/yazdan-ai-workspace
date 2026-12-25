@@ -121,6 +121,7 @@
       const missions = Array.isArray(data.missionOutputs) ? data.missionOutputs : [];
       const files = Array.isArray(data.attachments) ? data.attachments : [];
       const kind = $("outputKind")?.value || "all";
+      const status = $("outputStatus")?.value || "";
       let count = 0;
       const reportStatuses = ["submitted", "under_review", "accepted", "revision_requested"];
       const missionStatuses = ["assigned", "in_progress", "submitted", "completed", "overdue"];
