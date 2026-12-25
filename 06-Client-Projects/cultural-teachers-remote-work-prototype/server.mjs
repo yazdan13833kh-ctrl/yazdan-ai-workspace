@@ -22,6 +22,12 @@ const attachmentUpload = multer({ storage: multer.memoryStorage(), limits: { fil
 const port = Number(process.env.PORT || 3000);
 const required = ["MYSQLHOST","MYSQLUSER","MYSQLPASSWORD","MYSQLDATABASE"];
 for (const key of required) if (!process.env[key]) throw new Error(`Missing required environment variable: ${key}`);
+const isProduction = process.env.NODE_ENV === "production";
+const configuredSessionSecret = String(process.env.SESSION_SECRET || "");
+const configuredCsrfSecret = String(process.env.CSRF_SECRET || "");
+if (isProduction && !configuredSessionSecret) throw new Error("SESSION_SECRET is required in production; do not use an ephemeral session secret.");
+if (isProduction && !configuredCsrfSecret) throw new Error("CSRF_SECRET is required in production; do not use an ephemeral CSRF secret.");
+if (isProduction && !/^[0-9a-f]{64}$/i.test(process.env.PII_ENCRYPTION_KEY || "")) throw new Error("PII_ENCRYPTION_KEY must be a 32-byte hex secret in production.");
 
 const db = mysql.createPool({
   host: process.env.MYSQLHOST, port: Number(process.env.MYSQLPORT || 3306),
@@ -42,13 +48,13 @@ app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
 app.use(express.json({ limit: "256kb" }));
 app.use(session({
-  name: "farhangian.sid", secret: process.env.SESSION_SECRET || crypto.randomBytes(48).toString("hex"),
+  name: "farhangian.sid", secret: configuredSessionSecret || crypto.randomBytes(48).toString("hex"),
   store: sessionStore, resave: false, saveUninitialized: false,
   cookie: { httpOnly: true, secure: cookieSecure, sameSite: "lax", maxAge: 8 * 60 * 60 * 1000 }
 }));
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: true, legacyHeaders: false });
 const passwordResetLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 4, standardHeaders: true, legacyHeaders: false });
-const csrfSecret = process.env.CSRF_SECRET || crypto.randomBytes(32).toString("hex");
+const csrfSecret = configuredCsrfSecret || crypto.randomBytes(32).toString("hex");
 function csrfToken(sid) { return crypto.createHmac("sha256", csrfSecret).update(sid).digest("hex"); }
 function encryptPii(value) {
   const keyHex=process.env.PII_ENCRYPTION_KEY||"";
