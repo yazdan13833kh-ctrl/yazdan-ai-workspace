@@ -69,7 +69,7 @@ function requireCsrf(req,res,next) {
   const supplied = req.get("x-csrf-token") || "";
   const expected = csrfToken(req.sessionID);
   const a = Buffer.from(supplied), b = Buffer.from(expected);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a,b)) return res.status(403).json({error:"درخواست نامعتبر است؛ صفحه را تازه‌سازی کنید."});
+  if (a.length !== b.length || !crypto.timingSafeEqual(a,b)) return res.status(403).json({error:"نشست امنیتی منقضی شده است؛ درخواست را دوباره ارسال کنید.",code:"CSRF_INVALID"});
   next();
 }
 function auth(req,res,next) { if (!req.session.user) return res.status(401).json({error:"ابتدا وارد سامانه شوید."}); if(req.session.user.mustChangePassword && !["/api/change-password","/api/logout"].includes(req.path)) return res.status(403).json({error:"برای ادامه، ابتدا رمز موقت خود را تغییر دهید."}); next(); }
@@ -178,7 +178,7 @@ app.post("/api/login",loginLimiter,requireCsrf,async(req,res)=>{
   await new Promise((resolve,reject)=>req.session.regenerate(err=>err?reject(err):resolve()));
   req.session.user=safeUser(user);
   await audit(user.id,"login","user",user.id);
-  res.json({user:req.session.user});
+  res.set("Cache-Control","no-store").json({user:req.session.user,csrfToken:csrfToken(req.sessionID)});
 });
 app.post("/api/logout",auth,requireCsrf,async(req,res)=>{await new Promise(resolve=>req.session.destroy(()=>resolve()));res.clearCookie("farhangian.sid");res.json({ok:true});});
 app.post("/api/change-password",auth,requireCsrf,async(req,res)=>{
