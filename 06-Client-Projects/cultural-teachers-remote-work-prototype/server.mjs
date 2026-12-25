@@ -660,6 +660,7 @@ app.post("/api/messages",auth,requireCsrf,async(req,res)=>{
 });
 // Serve only the public app shell; never expose source code, SQL migrations, or environment examples.
 app.get(["/","/index.html"],(_req,res)=>res.sendFile(path.join(__dirname,"index.html")));
+app.get("/archive.js",(_req,res)=>res.type("application/javascript").sendFile(path.join(__dirname,"archive.js")));
 app.get("/manifest.webmanifest",(_req,res)=>res.type("application/manifest+json").sendFile(path.join(__dirname,"manifest.webmanifest")));
 app.get("/icon.svg",(_req,res)=>res.type("image/svg+xml").sendFile(path.join(__dirname,"icon.svg")));
 app.get("/sw.js",(_req,res)=>res.type("application/javascript").sendFile(path.join(__dirname,"sw.js")));
