@@ -3,9 +3,9 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 cleanup() {
-  docker compose down -v --remove-orphans >/dev/null 2>&1 || true
+  docker compose -f docker-compose.yml -f docker-compose.ci.yml down -v --remove-orphans >/dev/null 2>&1 || true
   rm -f .env
-  rm -rf backups
+  rm -rf backups .ci-bin
 }
 trap cleanup EXIT
 
@@ -24,11 +24,19 @@ set_env BACKUP_ENCRYPTION_PASSPHRASE "$(openssl rand -hex 32)"
 set_env ALLOW_WEAK_INITIAL_PASSWORD "false"
 set_env MYSQL_LOCAL_PORT "3306"
 
-sudo apt-get update -qq
-sudo apt-get install -y -qq default-mysql-client
-
+mkdir -p .ci-bin
+cat > .ci-bin/mysqldump <<'WRAPPER'
+#!/usr/bin/env bash
+exec docker run --rm --network host -v /tmp:/tmp mysql:8.4 mysqldump "$@"
+WRAPPER
+cat > .ci-bin/mysql <<'WRAPPER'
+#!/usr/bin/env bash
+exec docker run --rm --network host -v /tmp:/tmp mysql:8.4 mysql "$@"
+WRAPPER
+chmod +x .ci-bin/mysqldump .ci-bin/mysql
+export PATH="$PWD/.ci-bin:$PATH"
 docker compose config --quiet
-docker compose up -d --build
+docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --build
 SMOKE_BASE_URL="http://127.0.0.1:3000" node scripts/smoke-test.mjs
 
 set -a
