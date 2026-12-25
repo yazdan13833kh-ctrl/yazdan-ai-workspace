@@ -211,12 +211,14 @@ async function sendGmailMessage(userId,to,subject,plainText){
 }
 function passwordResetHash(userId,code){const key=Buffer.from(process.env.PII_ENCRYPTION_KEY||"","hex");if(key.length!==32)throw new Error("PII_ENCRYPTION_KEY must be configured.");return crypto.createHmac("sha256",key).update("farhangian-password-reset:"+userId+":"+code).digest();}
 app.get("/api/google/status",auth,async(req,res)=>{
+  if(req.session.user.role!=="president")return res.status(403).json({error:"اتصال ایمیل بازیابی فقط برای رئیس دانشگاه فعال است."});
   const configured=!!(process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET&&process.env.GOOGLE_REDIRECT_URI&&/^[0-9a-f]{64}$/i.test(process.env.PII_ENCRYPTION_KEY||""));
   const [rows]=await db.execute("SELECT email,display_name,connected_at,granted_scopes,refresh_token_ciphertext FROM user_google_accounts WHERE user_id=? AND status='connected' LIMIT 1",[req.session.user.id]);
   const account=rows[0]?{email:rows[0].email,displayName:rows[0].display_name,connectedAt:rows[0].connected_at,readyForPasswordReset:!!rows[0].refresh_token_ciphertext&&String(rows[0].granted_scopes||"").includes("https://www.googleapis.com/auth/gmail.send")}:null;
   res.set("Cache-Control","no-store").json({configured,account,scopes:["openid","email","profile","https://www.googleapis.com/auth/gmail.send"]});
 });
 app.get("/api/google/connect",auth,async(req,res,next)=>{
+  if(req.session.user.role!=="president")return res.status(403).json({error:"اتصال ایمیل بازیابی فقط برای رئیس دانشگاه فعال است."});
   const clientId=process.env.GOOGLE_CLIENT_ID||"",clientSecret=process.env.GOOGLE_CLIENT_SECRET||"",redirectUri=process.env.GOOGLE_REDIRECT_URI||"";
   if(!clientId||!clientSecret||!redirectUri||!/^[0-9a-f]{64}$/i.test(process.env.PII_ENCRYPTION_KEY||""))return res.status(503).json({error:"اتصال Gmail آماده نیست؛ تنظیمات OAuth و کلید رمزنگاری باید در متغیرهای امن سرور ثبت شوند."});
   let redirect;try{redirect=new URL(redirectUri);}catch{return res.status(503).json({error:"آدرس بازگشت گوگل در سرور معتبر نیست."});}
@@ -234,7 +236,7 @@ app.get("/auth/google/callback",async(req,res)=>{
   const fail=()=>res.redirect(303,"/?google=error");if(req.query.error)return fail();
   const expected=String(req.session?.googleOAuthState||""),supplied=String(req.query.state||""),verifier=String(req.session?.googleCodeVerifier||""),expectedNonce=String(req.session?.googleOAuthNonce||""),started=Number(req.session?.googleOAuthStartedAt||0);
   delete req.session.googleOAuthState;delete req.session.googleOAuthNonce;delete req.session.googleCodeVerifier;delete req.session.googleOAuthStartedAt;
-  if(!req.session?.user||!expected||!supplied||expected.length!==supplied.length||!crypto.timingSafeEqual(Buffer.from(expected),Buffer.from(supplied))||!expectedNonce||!verifier||!started||Date.now()-started>10*60*1000)return fail();
+  if(!req.session?.user||req.session.user.role!=="president"||!expected||!supplied||expected.length!==supplied.length||!crypto.timingSafeEqual(Buffer.from(expected),Buffer.from(supplied))||!expectedNonce||!verifier||!started||Date.now()-started>10*60*1000)return fail();
   const code=String(req.query.code||"");if(!code)return fail();
   const clientId=process.env.GOOGLE_CLIENT_ID||"",clientSecret=process.env.GOOGLE_CLIENT_SECRET||"",redirectUri=process.env.GOOGLE_REDIRECT_URI||"";
   try{
@@ -252,7 +254,7 @@ app.post("/api/google/disconnect",auth,requireCsrf,async(req,res)=>{await db.exe
 app.post("/api/password-reset/request",passwordResetLimiter,requireCsrf,async(req,res)=>{
   const email=String(req.body?.email||"").trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)return res.status(400).json({error:"نشانی ایمیل معتبر وارد کنید."});
   const generic={ok:true,message:"اگر این ایمیل قبلاً در حساب کاربری تأیید و به Gmail متصل شده باشد، کد بازیابی ارسال می‌شود."};
-  const [rows]=await db.execute("SELECT u.id,g.email,g.refresh_token_ciphertext,g.granted_scopes FROM users u JOIN user_google_accounts g ON g.user_id=u.id WHERE LOWER(g.email)=? AND g.status='connected' AND u.account_status='active' LIMIT 1",[email]);
+  const [rows]=await db.execute("SELECT u.id,g.email,g.refresh_token_ciphertext,g.granted_scopes FROM users u JOIN user_google_accounts g ON g.user_id=u.id WHERE LOWER(g.email)=? AND g.status='connected' AND u.role='president' AND u.account_status='active' LIMIT 1",[email]);
   if(!rows.length||!rows[0].refresh_token_ciphertext||!String(rows[0].granted_scopes||"").includes("https://www.googleapis.com/auth/gmail.send"))return res.set("Cache-Control","no-store").json(generic);
   const userId=rows[0].id,code=crypto.randomInt(0,1000000).toString().padStart(6,"0");await db.execute("DELETE FROM password_reset_codes WHERE user_id=?",[userId]);
   await db.execute("INSERT INTO password_reset_codes (user_id,code_hash,expires_at,attempts) VALUES (?,?,DATE_ADD(NOW(),INTERVAL 10 MINUTE),0)",[userId,passwordResetHash(userId,code)]);
@@ -263,7 +265,7 @@ app.post("/api/password-reset/request",passwordResetLimiter,requireCsrf,async(re
 app.post("/api/password-reset/confirm",passwordResetLimiter,requireCsrf,async(req,res)=>{
   const email=String(req.body?.email||"").trim().toLowerCase(),code=String(req.body?.code||"").trim(),newPassword=String(req.body?.newPassword||"");
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^[0-9]{6}$/.test(code)||newPassword.length<12||newPassword.length>256)return res.status(400).json({error:"ایمیل، کد شش‌رقمی یا رمز جدید معتبر نیست."});
-  const [rows]=await db.execute("SELECT u.id,r.code_hash,r.expires_at,r.attempts FROM users u JOIN user_google_accounts g ON g.user_id=u.id JOIN password_reset_codes r ON r.user_id=u.id WHERE LOWER(g.email)=? AND g.status='connected' AND u.account_status='active' LIMIT 1",[email]);
+  const [rows]=await db.execute("SELECT u.id,r.code_hash,r.expires_at,r.attempts FROM users u JOIN user_google_accounts g ON g.user_id=u.id JOIN password_reset_codes r ON r.user_id=u.id WHERE LOWER(g.email)=? AND g.status='connected' AND u.role='president' AND u.account_status='active' LIMIT 1",[email]);
   if(!rows.length)return res.status(400).json({error:"کد بازیابی معتبر نیست یا منقضی شده است."});const row=rows[0];
   if(Number(row.attempts)>=5||new Date(row.expires_at)<=new Date())return res.status(400).json({error:"کد بازیابی معتبر نیست یا منقضی شده است."});
   const supplied=passwordResetHash(row.id,code),stored=Buffer.from(row.code_hash);if(supplied.length!==stored.length||!crypto.timingSafeEqual(supplied,stored)){await db.execute("UPDATE password_reset_codes SET attempts=attempts+1 WHERE user_id=?",[row.id]);return res.status(400).json({error:"کد بازیابی صحیح نیست."});}
