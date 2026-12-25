@@ -38,13 +38,15 @@ const db = mysql.createPool({
   host: process.env.MYSQLHOST, port: Number(process.env.MYSQLPORT || 3306),
   user: process.env.MYSQLUSER, password: process.env.MYSQLPASSWORD,
   database: process.env.MYSQLDATABASE, waitForConnections: true,
-  connectionLimit: 10, queueLimit: 0, charset: "utf8mb4", ssl: mysqlSsl
+  connectionLimit: 10, queueLimit: 0, charset: "utf8mb4", ssl: mysqlSsl,
+  allowPublicKeyRetrieval: process.env.MYSQL_ALLOW_PUBLIC_KEY_RETRIEVAL === "true"
 });
 const MySQLStore = MySQLStoreFactory(session);
 const sessionStore = new MySQLStore({
   host: process.env.MYSQLHOST, port: Number(process.env.MYSQLPORT || 3306),
   user: process.env.MYSQLUSER, password: process.env.MYSQLPASSWORD,
-  database: process.env.MYSQLDATABASE, ssl: mysqlSsl, clearExpired: true,
+  database: process.env.MYSQLDATABASE, ssl: mysqlSsl,
+  allowPublicKeyRetrieval: process.env.MYSQL_ALLOW_PUBLIC_KEY_RETRIEVAL === "true", clearExpired: true,
   checkExpirationInterval: 15 * 60 * 1000, expiration: 8 * 60 * 60 * 1000
 });
 const cookieSecure = process.env.NODE_ENV === "production";
