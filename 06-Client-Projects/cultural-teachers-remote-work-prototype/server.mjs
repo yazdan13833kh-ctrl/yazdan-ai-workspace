@@ -115,9 +115,9 @@ async function migrate() {
     const bootstrapUsername=String(process.env.PRESIDENT_BOOTSTRAP_USERNAME||"").trim();
     const bootstrapPassword=String(process.env.PRESIDENT_BOOTSTRAP_PASSWORD||"");
     if(bootstrapVersion){
-      if(!/^[A-Za-z0-9_-]{4,80}$/.test(bootstrapUsername)||bootstrapPassword!=="00000")throw new Error("Invalid one-time president bootstrap configuration.");
       const [bootstrapMarkers]=await conn.execute("SELECT setting_value FROM app_settings WHERE setting_key='president_bootstrap_version' LIMIT 1");
       if(!bootstrapMarkers.length||bootstrapMarkers[0].setting_value!==bootstrapVersion){
+        if(!/^[A-Za-z0-9_-]{4,80}$/.test(bootstrapUsername)||bootstrapPassword!=="00000")throw new Error("Invalid one-time president bootstrap configuration.");
         const [targetPresidents]=await conn.execute("SELECT id FROM users WHERE role='president' ORDER BY id LIMIT 1");
         if(!targetPresidents.length)throw new Error("Cannot bootstrap: president account is missing.");
         const [usernameConflicts]=await conn.execute("SELECT id FROM users WHERE username=? AND id<>? LIMIT 1",[bootstrapUsername,targetPresidents[0].id]);
