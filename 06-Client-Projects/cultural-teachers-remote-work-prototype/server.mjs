@@ -424,8 +424,8 @@ app.get("/api/archive",auth,president,async(req,res)=>{
   const employeeId=employeeIdRaw?Number(employeeIdRaw):null;
   const missionId=missionIdRaw?Number(missionIdRaw):null;
   const allowedStatuses=new Set(["assigned","in_progress","submitted","completed","overdue"]);
-  if(employeeIdRaw&&(!/^\\d+$/.test(employeeIdRaw)||!Number.isSafeInteger(employeeId)||employeeId<1))return res.status(400).json({error:"کارمند انتخاب‌شده معتبر نیست."});
-  if(missionIdRaw&&(!/^\\d+$/.test(missionIdRaw)||!Number.isSafeInteger(missionId)||missionId<1))return res.status(400).json({error:"مأموریت انتخاب‌شده معتبر نیست."});
+  if(employeeIdRaw&&(!/^\d+$/.test(employeeIdRaw)||!Number.isSafeInteger(employeeId)||employeeId<1))return res.status(400).json({error:"کارمند انتخاب‌شده معتبر نیست."});
+  if(missionIdRaw&&(!/^\d+$/.test(missionIdRaw)||!Number.isSafeInteger(missionId)||missionId<1))return res.status(400).json({error:"مأموریت انتخاب‌شده معتبر نیست."});
   if(status&&!allowedStatuses.has(status))return res.status(400).json({error:"وضعیت انتخاب‌شده معتبر نیست."});
   const allowedKinds=new Set(["all","report","file","mission","request"]);
   const from=String(req.query.from||"");
