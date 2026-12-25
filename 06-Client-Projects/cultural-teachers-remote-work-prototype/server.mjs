@@ -93,6 +93,10 @@ async function migrate() {
     if(!dobColumn.length) await conn.query("ALTER TABLE users ADD COLUMN date_of_birth_ciphertext VARBINARY(512) NULL");
     const [missionFileColumn]=await conn.query("SHOW COLUMNS FROM file_attachments LIKE 'mission_id'");
     if(!missionFileColumn.length) await conn.query("ALTER TABLE file_attachments ADD COLUMN mission_id BIGINT UNSIGNED NULL, ADD KEY ix_attachments_mission (mission_id), ADD CONSTRAINT fk_attachments_mission FOREIGN KEY (mission_id) REFERENCES work_missions(id) ON DELETE CASCADE");
+    const [employeeSeenColumn]=await conn.query("SHOW COLUMNS FROM mission_assignments LIKE 'employee_seen_at'");
+    if(!employeeSeenColumn.length) await conn.query("ALTER TABLE mission_assignments ADD COLUMN employee_seen_at DATETIME NULL");
+    const [presidentSeenColumn]=await conn.query("SHOW COLUMNS FROM mission_assignments LIKE 'president_seen_at'");
+    if(!presidentSeenColumn.length) await conn.query("ALTER TABLE mission_assignments ADD COLUMN president_seen_at DATETIME NULL");
     const [presidents]=await conn.execute("SELECT id FROM users WHERE role='president' ORDER BY id LIMIT 1");
     if(!presidents.length){
       const adminUsername=String(process.env.ADMIN_USERNAME||"president-admin").trim();
@@ -460,10 +464,25 @@ app.post("/api/missions/:id/submit",auth,requireCsrf,async(req,res)=>{
 app.get("/api/notifications",auth,async(req,res)=>{
   const id=req.session.user.id;
   const [rows]=await db.execute(req.session.user.role==="president"
-    ? "SELECT * FROM (SELECT 'message' AS kind,pm.id, 'پیام جدید' AS title,LEFT(pm.body,180) AS body,pm.created_at,'messages' AS target FROM private_messages pm WHERE pm.recipient_id=? AND pm.read_at IS NULL UNION ALL SELECT 'mission_submission' AS kind,a.id,m.title,CONCAT(u.first_name,' ',u.last_name,' · خروجی مأموریت را ارسال کرده است') AS body,a.submitted_at AS created_at,'missions' AS target FROM mission_assignments a JOIN work_missions m ON m.id=a.mission_id JOIN users u ON u.id=a.employee_id WHERE a.status='submitted') notices ORDER BY created_at DESC LIMIT 50"
-    : "SELECT * FROM (SELECT 'message' AS kind,pm.id,'پیام جدید' AS title,LEFT(pm.body,180) AS body,pm.created_at,'messages' AS target FROM private_messages pm WHERE pm.recipient_id=? AND pm.read_at IS NULL UNION ALL SELECT 'mission' AS kind,m.id,m.title,CONCAT('مهلت انجام: ',DATE_FORMAT(m.due_at,'%Y-%m-%d'),' · مأموریت جدید برای شما ابلاغ شده است') AS body,m.created_at,'missions' AS target FROM mission_assignments a JOIN work_missions m ON m.id=a.mission_id WHERE a.employee_id=? AND a.status IN ('assigned','in_progress')) notices ORDER BY created_at DESC LIMIT 50",req.session.user.role==="president"?[id]:[id,id]);
+    ? "SELECT * FROM (SELECT 'message' AS kind,pm.id,CONCAT('پیام از طرف ',su.first_name,' ',su.last_name) AS title,LEFT(pm.body,180) AS body,pm.created_at,'messages' AS target FROM private_messages pm JOIN users su ON su.id=pm.sender_id WHERE pm.recipient_id=? AND pm.read_at IS NULL UNION ALL SELECT 'mission_submission' AS kind,a.id,CONCAT('خروجی مأموریت: ',m.title) AS title,CONCAT(u.first_name,' ',u.last_name,' · فایل یا توضیح مأموریت را ارسال کرده است') AS body,a.submitted_at AS created_at,'outputs' AS target FROM mission_assignments a JOIN work_missions m ON m.id=a.mission_id JOIN users u ON u.id=a.employee_id WHERE a.status='submitted' AND a.president_seen_at IS NULL) notices ORDER BY created_at DESC LIMIT 50"
+    : "SELECT * FROM (SELECT 'message' AS kind,pm.id,CONCAT('پیام از طرف ',su.first_name,' ',su.last_name) AS title,LEFT(pm.body,180) AS body,pm.created_at,'messages' AS target FROM private_messages pm JOIN users su ON su.id=pm.sender_id WHERE pm.recipient_id=? AND pm.read_at IS NULL UNION ALL SELECT 'mission' AS kind,m.id,CONCAT('مأموریت جدید: ',m.title) AS title,CONCAT('مهلت انجام: ',DATE_FORMAT(m.due_at,'%Y-%m-%d'),' · این مأموریت برای شما ابلاغ شده است') AS body,m.created_at,'missions' AS target FROM mission_assignments a JOIN work_missions m ON m.id=a.mission_id WHERE a.employee_id=? AND a.status IN ('assigned','in_progress') AND a.employee_seen_at IS NULL) notices ORDER BY created_at DESC LIMIT 50",req.session.user.role==="president"?[id]:[id,id]);
   res.set("Cache-Control","no-store").json({notifications:rows});
 });
+app.get("/api/notifications/counts",auth,async(req,res)=>{
+  const id=req.session.user.id;
+  const [[msg]]=await db.execute("SELECT COUNT(*) AS n FROM private_messages WHERE recipient_id=? AND read_at IS NULL",[id]);
+  if(req.session.user.role==="president"){
+    const [[out]]=await db.execute("SELECT COUNT(*) AS n FROM mission_assignments WHERE status='submitted' AND president_seen_at IS NULL");
+    const [[reqs]]=await db.execute("SELECT COUNT(*) AS n FROM remote_work_requests WHERE status IN ('pending','needs_revision')");
+    const outputs=Number(out.n||0),messages=Number(msg.n||0),requests=Number(reqs.n||0);
+    return res.set("Cache-Control","no-store").json({messages,outputs,missions:outputs,requests,total:messages+outputs+requests});
+  }
+  const [[missions]]=await db.execute("SELECT COUNT(*) AS n FROM mission_assignments WHERE employee_id=? AND status IN ('assigned','in_progress') AND employee_seen_at IS NULL",[id]);
+  const m=Number(msg.n||0),ms=Number(missions.n||0);
+  res.set("Cache-Control","no-store").json({messages:m,missions:ms,outputs:0,requests:0,total:m+ms});
+});
+app.post("/api/missions/seen",auth,requireCsrf,async(req,res)=>{if(req.session.user.role!=="employee")return res.status(403).json({error:"دسترسی مجاز نیست."});await db.execute("UPDATE mission_assignments SET employee_seen_at=NOW() WHERE employee_id=? AND status IN ('assigned','in_progress') AND employee_seen_at IS NULL",[req.session.user.id]);res.json({ok:true});});
+app.post("/api/missions/outputs/seen",auth,president,requireCsrf,async(_req,res)=>{await db.execute("UPDATE mission_assignments SET president_seen_at=NOW() WHERE status='submitted' AND president_seen_at IS NULL");res.json({ok:true});});
 app.get("/api/messages/unread-count",auth,async(req,res)=>{
   const [rows]=await db.execute("SELECT COUNT(*) AS n FROM private_messages WHERE recipient_id=? AND read_at IS NULL",[req.session.user.id]);
   res.set("Cache-Control","no-store").json({unreadCount:Number(rows[0]?.n||0)});
