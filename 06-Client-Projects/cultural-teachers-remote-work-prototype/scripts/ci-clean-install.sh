@@ -31,7 +31,7 @@ exec docker run --rm --network host -v /tmp:/tmp mysql:8.4 mysqldump "$@"
 WRAPPER
 cat > .ci-bin/mysql <<'WRAPPER'
 #!/usr/bin/env bash
-exec docker run --rm --network host -v /tmp:/tmp mysql:8.4 mysql "$@"
+exec docker run --rm -i --network host -v /tmp:/tmp mysql:8.4 mysql "$@"
 WRAPPER
 chmod +x .ci-bin/mysqldump .ci-bin/mysql
 export PATH="$PWD/.ci-bin:$PATH"
