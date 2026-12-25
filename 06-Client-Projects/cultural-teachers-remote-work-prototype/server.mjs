@@ -146,15 +146,7 @@ async function migrate() {
     } finally { conn.release(); }
 }
 app.get("/health",async(_req,res)=>{try{await db.query("SELECT 1");res.json({ok:true,service:"farhangian-remote-work",database:"connected"});}catch{res.status(503).json({ok:false,database:"unavailable"});}});
-app.get("/health/auth",async(_req,res)=>{
-  try{
-    const [presidents]=await db.execute("SELECT password_hash,account_status,locked_until FROM users WHERE role='president' ORDER BY id LIMIT 1");
-    const [employees]=await db.execute("SELECT COUNT(*) AS n FROM users WHERE role='employee' AND account_status='active'");
-    const presidentReady=presidents.length===1&&!!presidents[0].password_hash&&presidents[0].account_status==="active"&&(!presidents[0].locked_until||new Date(presidents[0].locked_until)<=new Date());
-    res.set("Cache-Control","no-store").json({ok:presidentReady,presidentAccountReady:presidentReady,activeEmployeeCount:Number(employees[0].n)});
-  }catch{res.status(503).json({ok:false,presidentAccountReady:false,activeEmployeeCount:0});}
-});
-app.get("/api/csrf",(req,res,next)=>{
+app.get("/health/auth",async(_req,res)=>{try{await db.query("SELECT 1");res.set("Cache-Control","no-store").json({ok:true});}catch{res.status(503).json({ok:false});}}); app.get("/api/csrf",(req,res,next)=>{
   // saveUninitialized=false requires a real session write before issuing a token;
   // otherwise the browser receives a token for a session ID it never stores.
   req.session.csrfReady=true;
