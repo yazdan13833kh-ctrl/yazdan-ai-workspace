@@ -35,3 +35,7 @@ jobs:
         run: node scripts/validate-demo.mjs
       - name: Check installer and backup shell syntax
         run: bash -n install.sh && bash -n backup.sh && bash -n restore.sh
+      - name: Smoke-test live staging API and security boundaries
+        env:
+          SMOKE_BASE_URL: https://farhangian-remote-work-api-staging.up.railway.app
+        run: node scripts/smoke-test.mjs
