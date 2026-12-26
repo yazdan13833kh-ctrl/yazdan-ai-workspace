@@ -49,7 +49,7 @@ const sessionStore = new MySQLStore({
   allowPublicKeyRetrieval: process.env.MYSQL_ALLOW_PUBLIC_KEY_RETRIEVAL === "true", clearExpired: true,
   checkExpirationInterval: 15 * 60 * 1000, expiration: 8 * 60 * 60 * 1000
 });
-const cookieSecure = process.env.NODE_ENV === "production";
+const cookieSecure = process.env.COOKIE_SECURE === "true" || (process.env.COOKIE_SECURE !== "false" && process.env.NODE_ENV === "production");
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
