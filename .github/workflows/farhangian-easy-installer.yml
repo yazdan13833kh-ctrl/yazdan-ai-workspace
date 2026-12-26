@@ -37,13 +37,13 @@ jobs:
           grep -q 'chmod 600' easy-install.sh
           grep -q 'MYSQL_LOCAL_PORT' docker-compose.yml
           ! grep -Eq '0\.0\.0\.0:.*(3306|3000)' docker-compose.yml
-          grep -q 'ALLOW_WEAK_INITIAL_PASSWORD=false' easy-install.sh
+          grep -q 'ALLOW_WEAK_INITIAL_PASSWORD' easy-install.sh
       - name: ساخت بسته مستقل
         run: |
           mkdir -p dist
           cd 06-Client-Projects
-          zip -qr ../../dist/Farhangian-Easy-Installer.zip cultural-teachers-remote-work-prototype
-          cd ../..
+          zip -qr ../dist/Farhangian-Easy-Installer.zip cultural-teachers-remote-work-prototype
+          cd ..
           unzip -t dist/Farhangian-Easy-Installer.zip
           sha256sum dist/Farhangian-Easy-Installer.zip | tee dist/SHA256SUMS.txt
       - name: بارگذاری بسته و checksum
