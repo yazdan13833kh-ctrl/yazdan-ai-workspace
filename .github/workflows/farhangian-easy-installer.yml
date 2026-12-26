@@ -1,0 +1,57 @@
+name: Build Farhangian Easy Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - release/farhangian-final-hardening
+    paths:
+      - '06-Client-Projects/cultural-teachers-remote-work-prototype/**'
+      - '.github/workflows/farhangian-easy-installer.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  package-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: دریافت سورس
+        uses: actions/checkout@v4
+      - name: نصب ابزارهای بسته‌بندی
+        run: sudo apt-get update && sudo apt-get install -y zip unzip
+      - name: بررسی ساختار و نحو اسکریپت‌ها
+        working-directory: 06-Client-Projects/cultural-teachers-remote-work-prototype
+        run: |
+          bash -n easy-install.sh
+          bash -n install.sh
+          bash -n backup.sh
+          bash -n restore.sh
+          test -s .env.example
+          test -s docker-compose.yml
+          test -s Dockerfile
+          test -s package.json
+      - name: بررسی محافظت فایل تنظیمات
+        working-directory: 06-Client-Projects/cultural-teachers-remote-work-prototype
+        run: |
+          grep -q 'chmod 600' easy-install.sh
+          grep -q 'MYSQL_LOCAL_PORT' docker-compose.yml
+          ! grep -Eq '0\.0\.0\.0:.*(3306|3000)' docker-compose.yml
+          grep -q 'ALLOW_WEAK_INITIAL_PASSWORD=false' easy-install.sh
+      - name: ساخت بسته مستقل
+        run: |
+          mkdir -p dist
+          cd 06-Client-Projects
+          zip -qr ../../dist/Farhangian-Easy-Installer.zip cultural-teachers-remote-work-prototype
+          cd ../..
+          unzip -t dist/Farhangian-Easy-Installer.zip
+          sha256sum dist/Farhangian-Easy-Installer.zip | tee dist/SHA256SUMS.txt
+      - name: بارگذاری بسته و checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: Farhangian-Easy-Installer
+          path: |
+            dist/Farhangian-Easy-Installer.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
