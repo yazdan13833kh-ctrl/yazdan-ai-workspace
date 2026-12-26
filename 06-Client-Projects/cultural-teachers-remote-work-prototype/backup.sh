@@ -21,7 +21,7 @@ chmod 600 "$cnf"
 printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQLHOST" "$MYSQLPORT" "$MYSQLUSER" "$MYSQLPASSWORD" > "$cnf"
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 out="$BACKUP_DIR/farhangian-$stamp.sql.gz.enc"
-mysqldump --defaults-extra-file="$cnf" --single-transaction --routines --triggers --events --hex-blob --set-gtid-purged=OFF "$MYSQLDATABASE" | gzip -9 > "$dump"
+mysqldump --defaults-extra-file="$cnf" --single-transaction --no-tablespaces --routines --triggers --events --hex-blob --set-gtid-purged=OFF "$MYSQLDATABASE" | gzip -9 > "$dump"
 openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -in "$dump" -out "$out" -pass env:BACKUP_ENCRYPTION_PASSPHRASE
 sha256sum "$out" > "$out.sha256"
 openssl dgst -sha256 -hmac "$BACKUP_ENCRYPTION_PASSPHRASE" "$out" | awk '{print $NF}' > "$out.hmac"
