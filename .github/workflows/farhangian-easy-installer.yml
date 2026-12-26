@@ -34,7 +34,7 @@ jobs:
       - name: بررسی محافظت فایل تنظیمات
         working-directory: 06-Client-Projects/cultural-teachers-remote-work-prototype
         run: |
-          grep -q 'chmod 600' easy-install.sh
+          grep -q 'os.chmod' easy-install.sh
           grep -q 'MYSQL_LOCAL_PORT' docker-compose.yml
           ! grep -Eq '0\.0\.0\.0:.*(3306|3000)' docker-compose.yml
           grep -q 'ALLOW_WEAK_INITIAL_PASSWORD' easy-install.sh
