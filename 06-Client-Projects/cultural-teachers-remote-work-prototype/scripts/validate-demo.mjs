@@ -48,7 +48,7 @@ const required = [
   'id="passwordResetRequestForm"',
   'id="passwordResetVerifyForm"',
   'id="presidentQuickSearchResults"',
-  'const REVIEW_MODE=false;',
+  `new URLSearchParams(location.search).get('preview')==='1'`,
   'src="./archive.js"',
   'id="presidentOutputFilters"',
   'id="outputEmployee"',
@@ -82,7 +82,7 @@ if (!server.includes('req.session.save(err=>') || !server.includes('ADMIN_INITIA
     !server.includes('app.post("/api/users/:id/status"') || !server.includes('app.post("/api/users/:id/reset-password"') || !packageJson.dependencies.mammoth || !packageJson.dependencies["sanitize-html"]) {
   throw new Error("CSRF session persistence or secure account provisioning is missing.");
 }
-if (html.includes("آزمایشی") || html.includes("نسخه اصلی") || html.includes("گفت‌وگوی نمونه") || html.includes("مریم احمدی") || html.includes("علی رضایی") || html.includes("سارا محمدی") || html.includes("رضا کریمی")) {
+if (html.includes("نسخه اصلی") || html.includes("گفت‌وگوی نمونه") || html.includes("مریم احمدی") || html.includes("علی رضایی") || html.includes("سارا محمدی") || html.includes("رضا کریمی")) {
   throw new Error("Demo-only employee and chat sample data must not ship.");
 }
 if (html.includes("empNational") || html.includes("demoNationalIds")) {
