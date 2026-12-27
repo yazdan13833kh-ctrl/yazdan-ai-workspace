@@ -131,8 +131,6 @@
           const body = node("div", "output-item-body");
           meta(body, "شرح فعالیت", report.description);
           meta(body, "نتیجه فعالیت", report.results);
-          meta(body, "توضیحات تکمیلی", report.notes);
-          meta(body, "درصد پیشرفت", fa(report.progress_percent) + "٪");
           meta(body, "وضعیت بررسی", statusLabel(report.status));
           const related = files.filter((file) => Number(file.report_id) === Number(report.id));
           if (related.length) {
