@@ -721,6 +721,116 @@ button,.btn,a,input,select,textarea{touch-action:manipulation}
  .auth-card h1{font-size:25px!important}
 }
 
+
+/* Unified visual system based on the selected Canva Farhangian dashboard reference */
+:root{
+ --bg:#f5f0e5;--surface:#fffdf8;--surface-2:#f4eedf;--ink:#243b2f;--muted:#687568;
+ --navy:#174b37;--blue:#547b5a;--cyan:#8ba77a;--line:#e4dcc9;
+ --shadow:0 8px 26px rgba(42,61,42,.08);--olive:#879a72;--forest:#174b37;
+ --forest-deep:#103b2d;--sage:#e2e9d6;--gold:#c8a65c;--cream:#fbf6e9;
+}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:linear-gradient(145deg,#f7f2e7,#f2eddf)!important;color:var(--ink)!important;font-family:Vazirmatn,Tahoma,sans-serif!important;overflow-x:hidden}
+.shell{min-height:100vh;background:transparent}
+.side{width:258px!important;background:radial-gradient(ellipse at 10% 0%,#315f46 0%,transparent 42%),linear-gradient(165deg,#174b37,#103b2d 75%,#0d3327)!important;color:#fff!important;padding:24px 16px!important}
+.brand{align-items:center!important;gap:12px!important;padding:8px 7px 22px!important;border-bottom:1px solid #ffffff26!important}
+.brand-mark{width:52px;height:52px;flex:0 0 52px;object-fit:contain;background:#fbf6e9;border:1px solid #d7c28e;border-radius:17px 8px 17px 8px;padding:3px}
+.brand b{font-size:15px!important;color:#fff!important}.brand small{font-size:12px!important;color:#e0e8d8!important}
+.nav{gap:9px!important;margin-top:20px!important}.nav-group{gap:6px!important}.nav-group-title{font-size:11px!important;color:#c3d1bd!important;padding:0 13px 5px!important}
+.nav button{font-size:14px!important;min-height:48px!important;padding:10px 13px!important;color:#f1f3e9!important;border-radius:14px 8px 14px 8px!important}
+.nav button.active,.nav button:hover{background:linear-gradient(100deg,#d8b96c,#bfa15b)!important;color:#183e2e!important;box-shadow:0 7px 18px #071e1433!important}
+.nav-badge{background:#fff1d5!important;color:#8c5d20!important}
+.main{min-width:0!important;background:transparent!important;margin-right:258px!important}
+.top{height:82px!important;background:#fffdf8ed!important;border-bottom:1px solid #e6ddca!important;padding:0 26px!important;backdrop-filter:blur(12px)!important}
+.topstart{gap:12px!important}.top-logo{width:48px;height:48px;object-fit:contain;flex:0 0 48px;background:#f7f1e4;border:1px solid #e5d6b5;border-radius:16px 7px 16px 7px;padding:3px}
+.topcopy b{font-size:19px!important;color:#174b37!important}.topcopy small{font-size:13px!important;color:#71806e!important}
+.user{gap:9px!important}.avatar{background:#e2e9d6!important;color:#174b37!important}
+.content{max-width:1600px!important;padding:24px 28px!important}
+.section{min-width:0}
+.heading{margin-bottom:20px!important}.eyebrow{font-size:13px!important;color:#7d946a!important}.heading h1{font-size:26px!important;color:#174b37!important;line-height:1.55!important}.heading p{font-size:15px!important;color:#75806e!important}
+.identity-hero{min-height:220px!important;margin-bottom:18px!important;border:1px solid #e0d6bd!important;border-radius:28px 14px 28px 14px!important;background:linear-gradient(100deg,#f8f2e4,#e5ebdc)!important;box-shadow:var(--shadow)!important}
+.identity-hero-art{inset:0!important;width:100%!important;background-image:linear-gradient(90deg,#f7f1e5 0%,#f7f1e5d9 33%,#f7f1e500 72%),var(--campus-photo)!important;background-size:cover!important;background-position:center 45%!important;opacity:1!important}
+.identity-hero-art .hero-building,.identity-hero-art .hero-tree,.identity-hero-art .hero-flag{display:none!important}
+.identity-hero-copy{max-width:58%!important;padding:14px 8px!important}.identity-hero-copy span{font-size:15px!important;color:#7c906d!important}.identity-hero-copy h2{font-size:29px!important;color:#174b37!important}.identity-hero-copy p{font-size:16px!important;color:#64715e!important}
+.stats{gap:14px!important}.stats .card{border:1px solid #e5dcc8!important;border-radius:19px 10px 19px 10px!important;background:linear-gradient(145deg,#fffdf8,#f3f0e4)!important;box-shadow:var(--shadow)!important;padding:20px!important}
+.stat span{font-size:14px!important;color:#65725f!important}.stat strong{font-size:30px!important;color:#174b37!important}.ico{width:44px!important;height:44px!important;background:#e4ead9!important;color:#456d4d!important;border-radius:14px!important}
+.card,.panel-card,.mission-card,.archive-accordion{background:#fffdf8!important;border:1px solid #e5dcc9!important;border-radius:18px 10px 18px 10px!important;box-shadow:0 6px 22px #2b432b0c!important}
+.card{padding:20px!important}.card h3,.panel-card h3{font-size:18px!important;color:#174b37!important}
+.president-activity-card{margin-top:16px!important}.activity-title-row h3{font-size:19px!important;color:#174b37!important}
+.btn{background:linear-gradient(110deg,#315f43,#174b37)!important;color:#fff!important;border-radius:15px 8px 15px 8px!important;min-height:46px!important;font-size:15px!important;box-shadow:0 7px 18px #174b3722!important}
+.btn.light{background:#e9ecdf!important;color:#31563c!important;border:1px solid #dbe1d0!important;box-shadow:none!important}
+.field label{font-size:14px!important;color:#4f624f!important}.field input,.field select,.field textarea{font-size:15px!important;min-height:46px;border:1px solid #ddd8c9!important;border-radius:13px!important;background:#fffefa!important;color:#273b2e!important}
+.tablebox{border-color:#e3dbc9!important;border-radius:15px!important;box-shadow:0 4px 16px #30422c0b!important}
+table{font-size:14px!important}th{background:#f1eedf!important;color:#4d654c!important;font-size:14px!important}td{color:#354538!important}
+.pill{border-radius:999px!important}.pill.ok{background:#e2ead8!important;color:#426846!important}
+.report-grid,.panel-cards{gap:14px!important}
+.section.show{animation:section-in .22s ease-out}
+@keyframes section-in{from{opacity:.75;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(max-width:1100px){
+ .side{width:min(290px,84vw)!important}
+ .main{margin-right:0!important}
+ .content{padding:20px!important}
+}
+@media(max-width:850px){
+ .top{height:72px!important;padding:0 14px!important}
+ .topstart{gap:9px!important}.top-logo{width:40px;height:40px;flex-basis:40px}
+ .topcopy b{font-size:17px!important}.topcopy small{font-size:12px!important}
+ .content{padding:16px 14px!important}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .row2{grid-template-columns:minmax(0,1fr)!important}
+ .report-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .panel-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .output-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:600px){
+ html,body{width:100%;min-width:320px;overflow-x:hidden}
+ .main{width:100%;min-width:0}
+ .top{display:flex!important;justify-content:space-between!important;gap:8px!important;height:auto!important;min-height:66px!important;padding:8px 10px!important}
+ .topstart{min-width:0!important;gap:7px!important}
+ .top-logo{width:34px;height:34px;flex-basis:34px;padding:2px}
+ .menu-toggle{width:38px!important;height:38px!important;flex:0 0 38px!important}
+ .topcopy{min-width:0;max-width:44vw}.topcopy b{font-size:14px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.topcopy small{font-size:10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+ .user{max-width:44vw!important;min-width:0!important;gap:5px!important}
+ .user>div:last-child{min-width:0;max-width:25vw}.user b{font-size:11px!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;display:block}.user small{font-size:9px!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;display:block}
+ .avatar{width:30px!important;height:30px!important;flex:0 0 30px!important}
+ .user .btn{font-size:11px!important;padding:6px 8px!important;min-height:34px!important}
+ .content{padding:12px 10px!important}
+ .heading{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;margin-bottom:14px!important}
+ .heading h1{font-size:21px!important;line-height:1.6!important}.heading p{font-size:14px!important;line-height:1.8}
+ .identity-hero{min-height:190px!important;padding:16px!important;border-radius:20px 10px 20px 10px!important}
+ .identity-hero-art{background-image:linear-gradient(90deg,#f7f1e5ed 0%,#f7f1e5bd 55%,#f7f1e533 100%),var(--campus-photo)!important;background-position:center!important}
+ .identity-hero-copy{max-width:85%!important;padding:5px!important}
+ .identity-hero-copy h2{font-size:21px!important;line-height:1.6!important}.identity-hero-copy p{font-size:13px!important;line-height:1.8}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .stats .card{padding:12px!important;min-width:0!important;border-radius:14px 8px 14px 8px!important}
+ .stat{gap:6px!important}.stat span{font-size:12px!important;line-height:1.7}.stat strong{font-size:23px!important;margin-top:4px!important}.ico{width:34px!important;height:34px!important;flex:0 0 34px!important;font-size:16px!important}
+ .card{padding:14px!important;border-radius:15px 9px 15px 9px!important;min-width:0!important}
+ .card h3,.panel-card h3{font-size:16px!important}
+ .activity-title-row{align-items:flex-start!important;gap:8px!important;flex-wrap:wrap}
+ .activity-title-row h3{font-size:17px!important}
+ .activity-filters{grid-template-columns:minmax(0,1fr)!important;gap:9px!important}
+ .activity-filters>*{min-width:0!important}
+ .activity-plot{grid-auto-columns:44px!important;min-height:150px!important;overflow-x:auto!important}
+ .report-grid,.panel-cards,.row2,.chat-layout,.chat-list,.mission-targets{grid-template-columns:minmax(0,1fr)!important}
+ .formgrid,.output-filter-grid{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ .field label{font-size:14px!important}.field input,.field select,.field textarea{font-size:16px!important;min-height:48px!important}
+ .btn,button{max-width:100%;font-size:14px!important}
+ .tablebox{width:100%;max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+ table{min-width:620px!important;font-size:13px!important}
+ .archive-summary{grid-template-columns:minmax(0,1fr)!important;padding:12px!important}
+ .archive-detail-row{grid-template-columns:minmax(0,1fr)!important}
+ .chat-compose{flex-wrap:wrap}.chat-compose input{min-width:0;width:100%}
+ .file-preview iframe{height:65vh!important}
+ .modal,.dialog{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important}
+ .content>*{max-width:100%;min-width:0}
+}
+@media(max-width:380px){
+ .topcopy{max-width:37vw}.user{max-width:47vw!important}.user>div:last-child{max-width:24vw}
+ .content{padding:10px 8px!important}.stats .card{padding:10px!important}.stat strong{font-size:21px!important}
+ .identity-hero{min-height:170px!important}.identity-hero-copy{max-width:96%!important}
+}
+
 </style>
 </head>
 <body>
@@ -741,10 +851,10 @@ button,.btn,a,input,select,textarea{touch-action:manipulation}
 <button class="btn light" style="width:100%;margin-top:8px" id="backToLoginFromVerify" type="button">بازگشت به ورود</button>
 </form>
 <form id="changePasswordForm" style="display:none"><div class="field" id="firstPresidentUsernameWrap" style="display:none"><label>نام کاربری شخصی جدید</label><input id="firstPresidentUsername" autocomplete="username" minlength="4" maxlength="80" pattern="[A-Za-z0-9_-]{4,80}" placeholder="نام کاربری دلخواه شما"></div><div class="field"><label>رمز فعلی</label><input id="oldPassword" type="password" autocomplete="current-password" required></div><div class="field" style="margin-top:10px"><label>رمز جدید (حداقل ۱۲ نویسه)</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" required></div><div class="field" style="margin-top:10px"><label>تکرار رمز جدید</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" required></div><button class="btn" style="width:100%;margin-top:16px" type="submit">تغییر رمز و ورود</button></form><div class="auth-error" id="authError" role="alert"></div></div></div></div><div class="shell">
-<div class="drawer-backdrop" id="drawerBackdrop" onclick="closeMenu()"></div><aside class="side" id="sideMenu"><div class="brand"><div><b>دانشگاه فرهنگیان</b><small>سامانه مدیریت دورکاری کارکنان</small></div></div>
+<div class="drawer-backdrop" id="drawerBackdrop" onclick="closeMenu()"></div><aside class="side" id="sideMenu"><div class="brand"><img class="brand-mark" src="./icon.svg" alt="نشان سامانه"><div><b>دانشگاه فرهنگیان</b><small>سامانه مدیریت دورکاری کارکنان</small></div></div>
 <nav class="nav" aria-label="منوی اصلی سامانه"><div class="nav-group"><div class="nav-group-title">نمای کلی</div><button class="active" data-page="dashboard" data-roles="president,employee">▦　داشبورد</button></div><div class="nav-group"><div class="nav-group-title">فرایندهای کاری</div><button data-page="new" data-roles="employee">▣　ثبت درخواست دورکاری</button><button data-page="employee-outputs" data-roles="employee">⇧　ثبت خروجی‌ها</button><button data-page="requests" data-roles="president">▤　درخواست‌های دورکاری <span class="nav-badge" id="requestsBadge" hidden>۰</span></button><button data-page="missions" data-roles="president">⚑　مأموریت‌ها <span class="nav-badge" id="missionsBadge" hidden>۰</span></button><button data-page="outputs" data-roles="president">▣　خروجی فعالیت‌ها <span class="nav-badge" id="outputsBadge" hidden>۰</span></button><button data-page="archive" data-roles="president">▤　بایگانی خروجی کارکنان <span class="nav-badge" id="archiveBadge" hidden>۰</span></button><button data-page="reports" data-roles="president">▥　بررسی گزارش‌های کاری</button><button data-page="employee-history" data-roles="president">▤　سوابق کارکنان</button></div><div class="nav-group"><button data-page="settings" data-roles="president">⚙　حساب رئیس دانشگاه</button><button data-page="staff" data-roles="president">♙　حساب و اطلاعات کارکنان</button></div><div class="nav-group"><div class="nav-group-title">ارتباطات و اطلاع‌رسانی</div><button data-page="messages" data-roles="president,employee">✉　پیام‌ها و ارتباط با دانشگاه <span class="nav-badge" id="messageBadge" hidden>۰</span></button></div></nav>
 </aside>
-<main class="main"><header class="top"><div class="topstart"><button class="menu-toggle" aria-label="باز کردن منوی اصلی" aria-expanded="false" id="menuToggle" type="button">☰</button><div class="topcopy"><b id="topTitle">داشبورد مدیریتی</b><small>مدیریت هوشمند فرایند دورکاری</small></div></div><div class="review-role-switch" id="reviewRoleSwitch" aria-label="انتخاب پنل" style="display:none"><button type="button" data-preview-role="president" class="active">پنل رئیس دانشگاه</button><button type="button" data-preview-role="employee">پنل کارمند</button></div><div class="user"><div class="avatar">م</div><div><b>کاربر</b><small>حساب کاربری</small></div><button class="btn light" id="logoutButton" type="button" style="padding:7px 10px;font-size:10px">خروج</button></div></header>
+<main class="main"><header class="top"><div class="topstart"><img class="top-logo" src="./icon.svg" alt="نشان سامانه"><button class="menu-toggle" aria-label="باز کردن منوی اصلی" aria-expanded="false" id="menuToggle" type="button">☰</button><div class="topcopy"><b id="topTitle">داشبورد مدیریتی</b><small>مدیریت هوشمند فرایند دورکاری</small></div></div><div class="review-role-switch" id="reviewRoleSwitch" aria-label="انتخاب پنل" style="display:none"><button type="button" data-preview-role="president" class="active">پنل رئیس دانشگاه</button><button type="button" data-preview-role="employee">پنل کارمند</button></div><div class="user"><div class="avatar">م</div><div><b>کاربر</b><small>حساب کاربری</small></div><button class="btn light" id="logoutButton" type="button" style="padding:7px 10px;font-size:10px">خروج</button></div></header>
 <div class="content">
 <section class="section show" id="dashboard"><div class="heading"><div><div class="eyebrow">نمای کلی سازمان</div><h1 id="dashboardTitle">داشبورد مدیریتی</h1><p><span id="roleCaption">نمای جامع دانشگاه؛ مناسب رئیس دانشگاه و مدیران ارشد</span></p></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" onclick="showPage('new')">＋ ثبت درخواست دورکاری</button></div></div>
 <div id="presidentDashboard"><div class="identity-hero"><div class="identity-hero-copy"><span>دانشگاه فرهنگیان</span><h2>سامانه هوشمند مدیریت دورکاری</h2><p>همراهی برای انجام مسئولیت‌ها، با آرامش و نظم بیشتر</p></div><div class="identity-hero-art" aria-hidden="true"><span class="hero-building"></span><span class="hero-tree tree-a"></span><span class="hero-tree tree-b"></span><span class="hero-flag"></span></div></div>
