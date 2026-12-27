@@ -66,7 +66,7 @@
     const params = new URLSearchParams();
     const employee = $("archiveEmployee")?.value.trim();
     const unit = $("archiveUnit")?.value;
-    const kind = $("archiveKind")?.value || "all";
+    const kind = "all";
     const fromText = $("archiveFrom")?.value.trim();
     const toText = $("archiveTo")?.value.trim();
     const from = fromText ? jalaliToGregorian(fromText) : "";
@@ -104,7 +104,7 @@
       list.replaceChildren();
       const reports = Array.isArray(data.reports) ? data.reports : [];
       const files = Array.isArray(data.attachments) ? data.attachments : [];
-      const kind = $("archiveKind")?.value || "all";
+      const kind = "all";
       if (kind === "all" || kind === "report") {
         reports.forEach((report) => {
           const attachments = files.filter((file) => Number(file.report_id) === Number(report.id));
@@ -223,7 +223,7 @@
     $("archiveClear")?.addEventListener("click", () => {
       ["archiveEmployee", "archiveFrom", "archiveTo"].forEach((id) => { if ($(id)) $(id).value = ""; });
       if ($("archiveUnit")) $("archiveUnit").value = "";
-      if ($("archiveKind")) $("archiveKind").value = "all";
+
       loadEmployeeArchive();
     });
     $("googleConnectButton")?.addEventListener("click", () => { window.location.assign("/api/google/connect"); });
