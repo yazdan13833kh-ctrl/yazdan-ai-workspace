@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1b3f94"><meta name="description" content="سامانه هوشمند مدیریت دورکاری دانشگاه فرهنگیان"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#405b45"><meta name="description" content="سامانه هوشمند مدیریت دورکاری دانشگاه فرهنگیان"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>سامانه مدیریت دورکاری | دانشگاه فرهنگیان</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
@@ -176,10 +176,122 @@ body{overflow-x:hidden}
 @media(max-width:560px){.output-filter-grid{grid-template-columns:minmax(0,1fr)}.output-search-field,.output-filter-actions{grid-column:auto}.output-filter-actions .btn{flex:1}.output-item summary{grid-template-columns:minmax(0,1fr);gap:8px}.output-file{align-items:stretch;flex-direction:column}.output-file-actions .btn{flex:1}}
 .history-filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}.history-filters .btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}[hidden]{display:none!important}
 .hr-sim-overlay{position:fixed;inset:0;z-index:2000;background:#071b2bd9;display:none;place-items:center;padding:18px}.hr-sim-overlay.show{display:grid}.hr-sim-card{width:min(520px,100%);background:#fff;border-radius:18px;padding:22px;box-shadow:0 25px 80px #0005}.hr-sim-step{padding:13px;border:1px solid #dce5ee;border-radius:12px;margin:10px 0;background:#f7fafc;font-size:12px;line-height:2}.hr-sim-ok{color:#16865d;font-weight:800}
+
+/* 2026 institutional refresh — pistachio, sage, cream and white */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap');
+:root{
+  --navy:#405b45;--blue:#58765d;--cyan:#91ad83;--ink:#344238;--muted:#707d70;
+  --bg:#f5f1e7;--line:#e3e5d9;--white:#fff;--green:#527b5b;--amber:#a8894e;
+  --gold:#b6a06c;--shadow:0 12px 32px rgba(54,76,53,.08);
+  --cream:#f5f0e4;--sage:#b9c9aa;--pistachio:#dfe8d4;--forest:#405b45;
+}
+html{font-size:16px}
+body{font-family:Vazirmatn,Tahoma,sans-serif;font-size:15px;line-height:1.85;background:var(--bg);color:var(--ink)}
+/* Calm, light navigation instead of the high-contrast dark green drawer */
+.side{
+  background:linear-gradient(160deg,#f5f1e7 0%,#e9efdf 58%,#dce7d1 100%)!important;
+  color:#35483a!important;border-left:1px solid #d6dfce;
+  box-shadow:-14px 0 40px rgba(47,67,45,.16)!important
+}
+.brand{border-bottom:1px solid #cfdac7!important}
+.brand .seal{background:#fff;border:1px solid #d7dfd0;box-shadow:0 5px 15px rgba(50,70,45,.10)}
+.brand b,.brand .university-calligraphy{color:#405b45!important}
+.brand small{color:#71806f!important}
+.nav{gap:9px}
+.nav-group-title{font-size:11px!important;color:#74816f!important;padding-bottom:6px}
+.nav button{font-size:14px!important;min-height:48px;color:#526451!important;border-radius:12px;padding:11px 14px}
+.nav button:hover,.nav button.active{
+  background:#d6e2ca!important;color:#344d38!important;
+  box-shadow:inset -3px 0 #8ca77b!important;border-color:#c7d5bc!important
+}
+.nav-badge{font-size:11px!important}
+.drawer-backdrop{background:rgba(36,51,37,.38)!important}
+/* University name: calligraphic display, while functional labels remain highly legible */
+.university-calligraphy,.brand b{
+  font-family:"Noto Nastaliq Urdu","IranNastaliq","B Nazanin",serif!important;
+  font-weight:700!important;line-height:2.15!important;letter-spacing:0!important
+}
+.university-calligraphy{display:block;font-size:20px!important;color:#405b45}
+.auth-brand .auth-mark{background:#fff!important;border:1px solid #d8dfcf!important;box-shadow:0 6px 18px rgba(60,83,57,.10)}
+/* Login screen: same cream/sage identity, no school photograph or decorative background image */
+.auth-gate{
+  background:radial-gradient(circle at 12% 15%,rgba(185,201,170,.48),transparent 32%),
+             radial-gradient(circle at 88% 88%,rgba(223,232,212,.82),transparent 34%),
+             linear-gradient(145deg,#f5f0e4 0%,#e7eedf 54%,#d9e5d0 100%)!important;
+  padding:22px!important
+}
+.auth-card{
+  width:min(460px,100%);background:#fffdf8!important;border:1px solid #d8dfcf!important;
+  border-radius:24px!important;padding:30px!important;
+  box-shadow:0 24px 65px rgba(57,78,52,.15)!important
+}
+.auth-brand{color:#405b45!important;gap:15px!important}
+.auth-brand small{font-family:Vazirmatn,Tahoma,sans-serif!important;font-size:13px!important;color:#748171!important;line-height:1.8}
+.auth-card h1{font-size:24px!important;color:#405b45!important;margin:24px 0 8px!important}
+.auth-card p{font-size:14px!important;color:#6c796c!important;line-height:2!important}
+.auth-card .field label{font-size:14px!important;color:#526451!important}
+.auth-card .field input{font-size:15px!important;min-height:50px!important;background:#fff!important;border-color:#d9e1d3!important}
+.auth-card .btn{font-size:15px!important;min-height:50px!important;background:linear-gradient(110deg,#405b45,#668665)!important;box-shadow:0 8px 18px rgba(64,91,69,.16)!important}
+.auth-card .btn.light{background:#edf2e8!important;color:#405b45!important;box-shadow:none!important}
+/* Main application surfaces */
+.top{background:#fffdf8!important;border-bottom-color:#e1e3d8!important}
+.topcopy b,.heading h1{color:#405b45!important}
+.menu-toggle{color:#405b45!important;background:#edf2e8!important;border-color:#d9e2d2!important}
+.menu-toggle:hover{background:#e2ebda!important;border-color:#bdcdb3!important}
+.content{background:transparent}
+.card,.panel-card,.preview-shell{background:#fffefa!important;border-color:#e3e5d9!important;box-shadow:var(--shadow)!important}
+.card h3,.panel-card h3{color:#405b45!important}
+.ico{background:#edf2e8!important;color:#58765d!important}
+.stat strong{color:#405b45!important}
+.btn{font-family:Vazirmatn,Tahoma,sans-serif!important;font-size:14px!important;background:linear-gradient(110deg,#405b45,#668665)!important}
+.btn.light{background:#edf2e8!important;color:#405b45!important;box-shadow:none!important}
+.pill.ok{background:#eaf2e5!important;color:#426848!important}
+.pill{font-size:12px!important}
+.tablebox,table{background:#fffefa}
+th{background:#f0f3e9!important;color:#586b56!important}
+td,th{font-size:13px!important}
+.field label{font-size:14px!important;color:#526451!important}
+.field input,.field select,.field textarea{font:14px Vazirmatn,Tahoma,sans-serif!important;min-height:46px;border-color:#d9e1d3}
+.field textarea{line-height:1.9}
+.eyebrow{font-size:13px!important;color:#668365!important}
+.heading h1{font-size:25px!important}
+.heading p,.role-hint{font-size:14px!important}
+.stat span,.item,.item b,.panel-card p,.hint{font-size:13px!important}
+.item small,.topcopy small,.user small{font-size:12px!important}
+.topcopy b,.user b{font-size:14px!important}
+.nav-group-title{font-weight:700}
+.list .item{line-height:1.9}
+.demo-alert{font-size:13px!important}
+.demo-alert b{font-size:14px!important}
+.report-sample h2{font-size:20px!important}
+.report-sample p,.report-metric small{font-size:13px!important}
+.chat-person,.bubble,.chat-compose input{font-size:14px!important}
+.archive-person strong,.archive-summary-main strong,.output-item-person strong,.output-item-main strong{font-size:14px!important}
+.archive-person small,.archive-summary-main small,.output-item-person small,.output-item-main small{font-size:12px!important}
+.output-item-body p{font-size:14px!important}
+.output-file-name,.archive-file-name{font-size:13px!important}
+@media(max-width:850px){
+  body{font-size:15px}
+  .nav button{font-size:14px!important;min-height:48px}
+  .content{padding:20px 14px}
+  .heading h1{font-size:22px!important}
+}
+@media(max-width:520px){
+  .auth-card{padding:24px 19px!important;border-radius:20px!important}
+  .university-calligraphy{font-size:18px!important}
+  .auth-brand .auth-mark{width:52px!important;height:52px!important;flex-basis:52px!important}
+  .content{padding:16px 12px}
+  .card{padding:15px}
+  .topcopy b{font-size:12px!important}
+  .topcopy small{font-size:10px!important}
+  .user b{font-size:11px!important}
+  .user small{font-size:9px!important}
+}
+
 </style>
 </head>
 <body>
-<div class="auth-gate" id="authGate"><div class="auth-card"><div class="auth-brand"><img class="auth-mark" src="./icon.svg" alt="نشان سامانه"><span>دانشگاه فرهنگیان<small>سامانه هوشمند مدیریت دورکاری</small></span></div><h1 id="authHeading">ورود به سامانه</h1><p id="authDescription">برای ورود، نام کاربری و رمز عبور اختصاصی خود را وارد کنید. در صورت دریافت رمز موقت، پس از ورود آن را تغییر دهید.</p><form id="loginForm"><div class="field"><label>نام کاربری</label><input id="loginUsername" autocomplete="username" required maxlength="80" placeholder="نام کاربری اختصاصی"></div><div class="field" style="margin-top:12px"><label>رمز عبور</label><input id="loginPassword" type="password" autocomplete="current-password" required maxlength="256"></div><button class="btn" style="width:100%;margin-top:16px" type="submit">ورود به سامانه</button></form>
+<div class="auth-gate" id="authGate"><div class="auth-card"><div class="auth-brand"><img class="auth-mark" src="./icon.svg" alt="نشان سامانه"><span><strong class="university-calligraphy">دانشگاه فرهنگیان</strong><small>سامانه هوشمند مدیریت دورکاری</small></span></div><h1 id="authHeading">ورود به سامانه</h1><p id="authDescription">برای ورود، نام کاربری و رمز عبور اختصاصی خود را وارد کنید. در صورت دریافت رمز موقت، پس از ورود آن را تغییر دهید.</p><form id="loginForm"><div class="field"><label>نام کاربری</label><input id="loginUsername" autocomplete="username" required maxlength="80" placeholder="نام کاربری اختصاصی"></div><div class="field" style="margin-top:12px"><label>رمز عبور</label><input id="loginPassword" type="password" autocomplete="current-password" required maxlength="256"></div><button class="btn" style="width:100%;margin-top:16px" type="submit">ورود به سامانه</button></form>
 <div class="row" style="justify-content:center;margin-top:12px"><button class="btn light" id="showPasswordReset" type="button">فراموشی رمز عبور</button></div>
 <form id="passwordResetRequestForm" style="display:none;margin-top:14px">
 <div class="field"><label for="resetEmail">ایمیل تأییدشده رئیس دانشگاه</label><input id="resetEmail" type="email" autocomplete="email" maxlength="254" required placeholder="name@gmail.com"></div>
