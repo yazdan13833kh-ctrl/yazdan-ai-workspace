@@ -481,7 +481,7 @@ h1,h2,h3,.topcopy b,.brand b{letter-spacing:0!important}
  background:radial-gradient(ellipse at 88% 8%,rgba(218,202,157,.38),transparent 34%),
  radial-gradient(ellipse at 12% 90%,rgba(171,193,157,.35),transparent 38%),
  #f1eee4!important}
-.auth-layout{direction:rtl;width:min(1120px,100%);min-height:min(690px,calc(100vh - 56px));display:grid;grid-template-columns:1.08fr .92fr;align-items:stretch;overflow:hidden;border:1px solid #e2ddcf;border-radius:34px;background:#fffdf8;box-shadow:0 28px 90px rgba(45,63,47,.16);position:relative}
+.auth-layout{direction:ltr;width:min(1120px,100%);min-height:min(690px,calc(100vh - 56px));display:grid;grid-template-columns:1.08fr .92fr;align-items:stretch;overflow:hidden;border:1px solid #e2ddcf;border-radius:34px;background:#fffdf8;box-shadow:0 28px 90px rgba(45,63,47,.16);position:relative}
 .auth-visual{position:relative;min-height:620px;overflow:hidden;isolation:isolate;background:linear-gradient(150deg,#dfe8d7 0%,#f6f0df 48%,#d7e0cb 100%);display:flex;align-items:flex-end;padding:54px}
 .auth-visual:before{content:"";position:absolute;z-index:-1;width:120%;height:70%;right:-16%;top:-22%;border-radius:0 0 52% 48%;background:linear-gradient(145deg,#fffdf4 0%,#e9e4d1 58%,#d7dfc9 100%);transform:rotate(-7deg);box-shadow:0 18px 45px rgba(72,87,61,.08)}
 .auth-visual:after{content:"";position:absolute;z-index:-1;left:-13%;bottom:-23%;width:130%;height:40%;border-radius:50% 48% 0 0;background:linear-gradient(160deg,#789478,#456b55 70%,#294d3d);transform:rotate(-5deg)}
@@ -545,6 +545,18 @@ td{font-size:14px!important;line-height:1.9}
  .auth-card p{font-size:14px!important}
  .auth-card .field input{font-size:16px!important}
 }
+
+
+/* Login composition follows the supplied reference: campus artwork on the left, form on the right */
+.auth-visual{direction:rtl;background:
+ radial-gradient(ellipse at 68% 28%,rgba(255,249,226,.96) 0 12%,transparent 34%),
+ linear-gradient(145deg,rgba(244,239,222,.18),rgba(213,225,199,.1)),
+ linear-gradient(180deg,#d9e7d2 0%,#f7f0df 52%,#e7e5d4 100%)!important}
+.auth-visual:before{right:-22%;top:-19%;height:76%;width:135%;border-radius:0 0 48% 55%;background:linear-gradient(145deg,#fffdf4 0%,#f3edda 62%,#dce4d0 100%)}
+.auth-visual:after{left:-15%;bottom:-27%;height:42%;background:linear-gradient(160deg,#91a884,#55795e 72%,#315640)}
+.visual-copy{margin-left:auto;margin-right:0;text-align:right}
+.auth-card{direction:rtl;text-align:right}
+@media(max-width:900px){.auth-layout{direction:rtl}.auth-visual{direction:rtl}}
 
 </style>
 </head>
