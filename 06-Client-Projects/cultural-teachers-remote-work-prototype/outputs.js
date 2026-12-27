@@ -182,7 +182,7 @@
           count++;
         });
       }
-      const visibleFiles = kind === "file" && (!status || fileStatuses.includes(status)) ? files : kind === "request" && (!status || fileStatuses.includes(status)) ? files.filter((f) => f.request_id) : kind === "all" && (!status || fileStatuses.includes(status)) ? (fileStatuses.includes(status) ? files : files.filter((f) => f.request_id)) : [];
+      const visibleFiles = kind === "file" && (!status || fileStatuses.includes(status)) ? files : kind === "request" && (!status || fileStatuses.includes(status)) ? files.filter((f) => f.request_id) : kind === "all" && (!status || fileStatuses.includes(status)) ? (fileStatuses.includes(status) ? files : files.filter((f) => f.request_id || (!f.report_id && !f.mission_id))) : [];
       if (visibleFiles.length) {
         const heading = node("h3", "archive-subheading", kind === "file" ? "همه فایل‌های پیوست" : "پیوست درخواست‌های دورکاری");
         list.append(heading);
