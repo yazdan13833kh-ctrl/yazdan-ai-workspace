@@ -10,12 +10,31 @@ import multer from "multer";
 import ExcelJS from "exceljs";
 import mammoth from "mammoth";
 import sanitizeHtml from "sanitize-html";
+import { deflateRawSync } from "node:zlib";
 import net from "node:net";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Small UTF-8 ZIP writer for monthly employee archives.
+function zipCrc32(buffer){let crc=0xffffffff;for(const byte of buffer){crc^=byte;for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
+function makeZip(entries){
+  const local=[],central=[];let offset=0;const now=new Date(),dosTime=(now.getHours()<<11)|(now.getMinutes()<<5)|(Math.floor(now.getSeconds()/2)),dosDate=((Math.max(1980,now.getFullYear())-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
+  for(const entry of entries){
+    const name=Buffer.from(entry.name.replace(/\\/g,"/"),"utf8"),raw=Buffer.isBuffer(entry.data)?entry.data:Buffer.from(String(entry.data??""),"utf8"),compressed=deflateRawSync(raw),crc=zipCrc32(raw);
+    if(name.length>65535||raw.length>0xffffffff||compressed.length>0xffffffff)throw new Error("یکی از فایل‌ها برای آرشیو بیش از حد بزرگ است.");
+    const lh=Buffer.alloc(30);lh.writeUInt32LE(0x04034b50,0);lh.writeUInt16LE(20,4);lh.writeUInt16LE(0x0800,6);lh.writeUInt16LE(8,8);lh.writeUInt16LE(dosTime,10);lh.writeUInt16LE(dosDate,12);lh.writeUInt32LE(crc,14);lh.writeUInt32LE(compressed.length,18);lh.writeUInt32LE(raw.length,22);lh.writeUInt16LE(name.length,26);lh.writeUInt16LE(0,28);
+    local.push(lh,name,compressed);
+    const ch=Buffer.alloc(46);ch.writeUInt32LE(0x02014b50,0);ch.writeUInt16LE(20,4);ch.writeUInt16LE(20,6);ch.writeUInt16LE(0x0800,8);ch.writeUInt16LE(8,10);ch.writeUInt16LE(dosTime,12);ch.writeUInt16LE(dosDate,14);ch.writeUInt32LE(crc,16);ch.writeUInt32LE(compressed.length,20);ch.writeUInt32LE(raw.length,24);ch.writeUInt16LE(name.length,28);ch.writeUInt16LE(0,30);ch.writeUInt16LE(0,32);ch.writeUInt16LE(0,34);ch.writeUInt16LE(0,36);ch.writeUInt32LE(0,38);ch.writeUInt32LE(offset,42);
+    central.push(ch,name);offset+=lh.length+name.length+compressed.length;
+  }
+  const centralSize=central.reduce((n,b)=>n+b.length,0),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(0,4);end.writeUInt16LE(0,6);end.writeUInt16LE(entries.length,8);end.writeUInt16LE(entries.length,10);end.writeUInt32LE(centralSize,12);end.writeUInt32LE(offset,16);end.writeUInt16LE(0,20);
+  return Buffer.concat([...local,...central,end]);
+}
+function archiveSafeName(value){return String(value||"").replace(/[\\/:*?"<>|\x00-\x1f]/g,"_").replace(/[. ]+$/g,"").trim().slice(0,120)||"بدون عنوان";}
+
 const app = express();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1 }, fileFilter: (_req,file,cb) => cb(null, /\.xlsx$/i.test(file.originalname)) });
 const attachmentUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 }, fileFilter: (_req,file,cb) => cb(null, /\.(pdf|png|jpe?g|webp|xlsx|docx)$/i.test(file.originalname)) });
@@ -601,6 +620,43 @@ app.get("/api/archive",auth,president,async(req,res)=>{
   }
   res.set("Cache-Control","no-store").json({reports,attachments,missionOutputs,employees,missions,units,unreadCount});
 });
+
+app.get("/api/archive/monthly.zip",auth,president,async(req,res)=>{
+  const from=String(req.query.from||""),to=String(req.query.to||""),label=archiveSafeName(req.query.label||"آرشیو ماهانه");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!/^\d{4}-\d{2}-\d{2}$/.test(to)||from>to)return res.status(400).json({error:"ماه انتخاب‌شده یا بازه تاریخ معتبر نیست."});
+  const [employees]=await db.execute("SELECT u.id,u.first_name,u.last_name,u.job_title,ou.name AS unit_name FROM users u LEFT JOIN organizational_units ou ON ou.id=u.unit_id WHERE u.role='employee' ORDER BY u.first_name,u.last_name,u.id");
+  const [files]=await db.execute("SELECT f.id,f.uploaded_by,f.original_name,f.mime_type,f.file_size,f.scan_status,f.created_at,f.file_data,owner.id AS owner_id,owner.first_name,owner.last_name,owner.job_title,ou.name AS unit_name FROM file_attachments f LEFT JOIN work_reports w ON w.id=f.report_id LEFT JOIN remote_work_requests r ON r.id=f.request_id LEFT JOIN mission_assignments ma ON ma.mission_id=f.mission_id AND ma.employee_id=f.uploaded_by JOIN users owner ON owner.id=COALESCE(w.employee_id,r.employee_id,ma.employee_id,f.uploaded_by) LEFT JOIN organizational_units ou ON ou.id=owner.unit_id WHERE DATE(f.created_at)>=? AND DATE(f.created_at)<=? AND f.scan_status IN ('validated','clean') AND f.file_data IS NOT NULL ORDER BY owner.first_name,owner.last_name,f.created_at,f.id",[from,to]);
+  const [reports]=await db.execute("SELECT w.id,w.employee_id,w.title,w.report_date,w.description,w.progress_percent,w.results,w.notes,w.status,w.created_at,u.first_name,u.last_name FROM work_reports w JOIN users u ON u.id=w.employee_id WHERE DATE(w.created_at)>=? AND DATE(w.created_at)<=? ORDER BY u.first_name,u.last_name,w.created_at,w.id",[from,to]);
+  const [missions]=await db.execute("SELECT a.id,a.employee_id,a.status,a.progress_percent,a.employee_note,a.submitted_at,a.updated_at,m.title AS mission_title,m.description AS mission_description,u.first_name,u.last_name FROM mission_assignments a JOIN work_missions m ON m.id=a.mission_id JOIN users u ON u.id=a.employee_id WHERE DATE(COALESCE(a.submitted_at,a.updated_at))>=? AND DATE(COALESCE(a.submitted_at,a.updated_at))<=? AND a.status IN ('submitted','completed') ORDER BY u.first_name,u.last_name,COALESCE(a.submitted_at,a.updated_at),a.id",[from,to]);
+  const employeeMap=new Map(),entries=[];
+  for(const employee of employees){
+    const full=[employee.first_name,employee.last_name].filter(Boolean).join(" ")||"کارمند",job=employee.job_title||employee.unit_name||"سمت ثبت نشده";
+    let folder=archiveSafeName(full+" - "+job);if([...employeeMap.values()].some(x=>x.folder===folder))folder+="-"+employee.id;
+    employeeMap.set(Number(employee.id),{folder,full,job});
+    entries.push({name:folder+"/راهنمای پوشه.txt",data:"نام کارمند: "+full+"\nسمت: "+job+"\nبازه آرشیو: "+from+" تا "+to+"\nخروجی‌های ثبت‌شده در بازه انتخابی در همین پوشه قرار دارند."});
+  }
+  const usedNames=new Map();
+  function addFile(employeeId,name,data){
+    const person=employeeMap.get(Number(employeeId));if(!person)return;
+    const safe=archiveSafeName(name),key=person.folder+"/"+safe,count=(usedNames.get(key)||0)+1;usedNames.set(key,count);
+    const dot=safe.lastIndexOf("."),unique=count>1?(dot>0?safe.slice(0,dot)+" ("+count+")"+safe.slice(dot):safe+" ("+count+")"):safe;
+    entries.push({name:person.folder+"/"+unique,data});
+  }
+  for(const file of files)addFile(file.owner_id,file.original_name||("خروجی-"+file.id),Buffer.from(file.file_data));
+  for(const report of reports){
+    const content=["گزارش فعالیت کارمند","نام: "+[report.first_name,report.last_name].filter(Boolean).join(" "),"عنوان: "+(report.title||"بدون عنوان"),"تاریخ گزارش: "+(report.report_date||report.created_at||""),"وضعیت: "+(report.status||""),"درصد پیشرفت: "+(report.progress_percent??0)+"٪","","شرح فعالیت:",report.description||"—","","نتیجه فعالیت:",report.results||"—","","توضیحات تکمیلی:",report.notes||"—"].join("\n");
+    addFile(report.employee_id,"گزارش فعالیت - "+archiveSafeName(report.title||("شماره "+report.id))+".txt",content);
+  }
+  for(const mission of missions){
+    const content=["خروجی مأموریت","نام: "+[mission.first_name,mission.last_name].filter(Boolean).join(" "),"عنوان مأموریت: "+(mission.mission_title||"بدون عنوان"),"وضعیت: "+mission.status,"درصد پیشرفت: "+(mission.progress_percent??0)+"٪","تاریخ ارسال: "+(mission.submitted_at||mission.updated_at||""),"شرح مأموریت:",mission.mission_description||"—","","گزارش کارمند:",mission.employee_note||"—"].join("\n");
+    addFile(mission.employee_id,"گزارش مأموریت - "+archiveSafeName(mission.mission_title||("شماره "+mission.id))+".txt",content);
+  }
+  const totalBytes=entries.reduce((sum,e)=>sum+(Buffer.isBuffer(e.data)?e.data.length:Buffer.byteLength(String(e.data))),0);
+  if(totalBytes>200*1024*1024)return res.status(413).json({error:"حجم خروجی این ماه بیش از سقف ۲۰۰ مگابایت برای ساخت یک فایل ZIP است. بازه را محدودتر کنید."});
+  const zip=makeZip(entries),filename=label+".zip";
+  res.set("Cache-Control","private, no-store").set("X-Content-Type-Options","nosniff").set("Content-Type","application/zip").set("Content-Length",String(zip.length)).set("Content-Disposition","attachment; filename*=UTF-8''"+encodeURIComponent(filename)).send(zip);
+});
+
 app.post("/api/archive/reports/:id/viewed",auth,president,requireCsrf,async(req,res)=>{
   const id=Number(req.params.id);
   if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:"شناسه گزارش معتبر نیست."});
