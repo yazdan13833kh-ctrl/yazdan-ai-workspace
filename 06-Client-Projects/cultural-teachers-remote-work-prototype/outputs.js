@@ -220,9 +220,9 @@
     if(!select||!button)return;
     const parts=new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:"UTC"}).formatToParts(new Date());
     const currentYear=Number(parts.find(p=>p.type==="year")?.value||1405),currentMonth=Number(parts.find(p=>p.type==="month")?.value||10);
-    for(let year=1390;year<=currentYear;year++)for(let month=1;month<=12;month++){
-      if(year===currentYear&&month>currentMonth)continue;
-      select.add(new Option(monthNames[month-1]+" "+fa(year),year+"/"+String(month).padStart(2,"0")));
+    for(let year=currentYear;year<=1420;year++)for(let month=1;month<=12;month++){
+      if(year===currentYear&&month<currentMonth)continue;
+      select.add(new Option(monthNames[month-1]+"، سال "+fa(year),year+"/"+String(month).padStart(2,"0")));
     }
     select.value=currentYear+"/"+String(currentMonth).padStart(2,"0");
     if(typeof REVIEW_MODE!=="undefined"&&REVIEW_MODE){button.disabled=true;button.title="دریافت فایل در پیش‌نمایش فقط‌خواندنی فعال نیست.";status.textContent="برای دریافت آرشیو واقعی، رئیس دانشگاه باید از مسیر ورود اصلی وارد سامانه شود.";}
