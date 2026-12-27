@@ -1,18 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
-<title id="title">نشان سامانه هوشمند دورکاری دانشگاه فرهنگیان</title>
-<desc id="desc">ساختمان دانشگاه، مسیر ارتباطی و برگه تأییدشده؛ نماد مدیریت فرایندهای دورکاری دانشگاهی</desc>
-<defs>
- <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#315f40"/><stop offset="1" stop-color="#173d2b"/></linearGradient>
- <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7d4a2"/><stop offset="1" stop-color="#b99558"/></linearGradient>
-</defs>
-<rect x="12" y="12" width="488" height="488" rx="112" fill="url(#g)"/>
-<rect x="35" y="35" width="442" height="442" rx="91" fill="none" stroke="#e4d3a5" stroke-opacity=".55" stroke-width="5"/>
-<path d="M126 204 256 112l130 92" fill="none" stroke="url(#gold)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M150 211h212v157H150z" fill="#fffdf6" stroke="#d8c28e" stroke-width="8" stroke-linejoin="round"/>
-<path d="M184 220v126m72-126v126m72-126v126" stroke="#315f40" stroke-width="16" stroke-linecap="round"/>
-<path d="M135 374h242" stroke="url(#gold)" stroke-width="15" stroke-linecap="round"/>
-<path d="M210 408h92" stroke="#ffffff" stroke-opacity=".65" stroke-width="9" stroke-linecap="round"/>
-<circle cx="385" cy="350" r="69" fill="#e8d7ad" stroke="#315f40" stroke-width="10"/>
-<path d="m352 350 23 23 45-51" fill="none" stroke="#285b3d" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M103 132h68M103 158h42" stroke="#ffffff" stroke-opacity=".75" stroke-width="9" stroke-linecap="round"/>
+<title id="title">آیکون سامانه دورکاری دانشگاه فرهنگیان</title><desc id="desc">قاب معماری دانشگاه، کتاب باز و نماد انسان و رشد</desc>
+<defs><linearGradient id="forest" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#315f43"/><stop offset="1" stop-color="#123d2e"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e2c77d"/><stop offset="1" stop-color="#b99142"/></linearGradient></defs>
+<path d="M256 26C143 26 58 111 58 224v102c0 91 73 164 164 164h68c91 0 164-73 164-164V224C454 111 369 26 256 26Z" fill="#f8f3e7" stroke="url(#gold)" stroke-width="13"/>
+<path d="M256 59c-91 0-163 70-163 160v105c0 73 59 132 132 132h62c73 0 132-59 132-132V219c0-90-72-160-163-160Z" fill="url(#forest)"/>
+<circle cx="256" cy="153" r="37" fill="#f7f1e4"/>
+<path d="M205 231c5-31 26-48 51-48s46 17 51 48l-8 37h-86Z" fill="#f7f1e4"/>
+<path d="M256 279c-39 0-70 19-91 49l91 73 91-73c-21-30-52-49-91-49Z" fill="url(#gold)"/>
+<path d="M105 318c48-12 98 2 151 42v83c-57-42-108-54-151-39Z" fill="#f8f3e7" stroke="#d5b66e" stroke-width="8" stroke-linejoin="round"/>
+<path d="M407 318c-48-12-98 2-151 42v83c57-42 108-54 151-39Z" fill="#f8f3e7" stroke="#d5b66e" stroke-width="8" stroke-linejoin="round"/>
+<path d="M256 358v85" stroke="#b99249" stroke-width="8" stroke-linecap="round"/>
+<path d="M163 306c18-31 39-49 68-57-5 28-25 49-68 57Z" fill="#90a779"/>
+<path d="M349 306c-18-31-39-49-68-57 5 28 25 49 68 57Z" fill="#90a779"/>
 </svg>
