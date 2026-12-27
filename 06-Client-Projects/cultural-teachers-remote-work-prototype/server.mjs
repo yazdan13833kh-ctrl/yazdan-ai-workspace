@@ -896,6 +896,7 @@ app.post("/api/messages",auth,requireCsrf,async(req,res)=>{
 });
 // Serve only the public app shell; never expose source code, SQL migrations, or environment examples.
 app.get(["/","/index.html"],(_req,res)=>res.sendFile(path.join(__dirname,"index.html")));
+app.get("/campus-bg-base64.txt",(_req,res)=>res.type("text/plain").sendFile(path.join(__dirname,"campus-bg-base64.txt")));
 app.get("/archive.js",(_req,res)=>res.type("application/javascript").sendFile(path.join(__dirname,"archive.js")));
 app.get("/outputs.js",(_req,res)=>res.type("application/javascript").sendFile(path.join(__dirname,"outputs.js")));
 app.get("/manifest.webmanifest",(_req,res)=>res.type("application/manifest+json").sendFile(path.join(__dirname,"manifest.webmanifest")));
