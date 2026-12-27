@@ -592,6 +592,17 @@ table{font-size:14px!important}th,td{font-size:14px!important;line-height:1.9!im
 @media(max-width:520px){.auth-gate{padding:10px!important}.auth-layout{border-radius:20px!important}.auth-visual{min-height:205px!important}.auth-card{padding:22px 18px!important}.auth-card h1{font-size:25px!important}.identity-hero{min-height:140px;padding:15px}.identity-hero-copy{max-width:72%}.identity-hero-copy h2{font-size:18px}.identity-hero-copy p{font-size:12px}.content{padding:14px 10px!important}.stats .card{padding:12px!important}}
 /* Keep all navigation and account functions untouched; this block changes presentation only. */
 
+
+/* Real photographic campus background asset — not an SVG illustration */
+.auth-visual{background-image:linear-gradient(90deg,rgba(17,53,39,.05),rgba(255,250,237,.10)),var(--campus-photo,linear-gradient(135deg,#dce7d4,#f8f0df))!important;background-size:cover!important;background-position:24% center!important}
+.auth-visual .campus-art{display:none!important}
+.auth-visual:before{background:linear-gradient(90deg,rgba(30,68,48,.02) 0%,rgba(255,250,237,.02) 52%,rgba(255,250,237,.20) 100%)!important}
+.auth-visual .visual-copy{background:rgba(255,252,243,.88)!important;backdrop-filter:blur(3px);border:1px solid rgba(255,255,255,.8)!important}
+.identity-hero-art{background-image:var(--campus-photo,linear-gradient(135deg,#dce7d4,#f8f0df))!important;background-size:cover!important;background-position:24% 48%!important;opacity:1!important}
+.identity-hero-art:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,250,238,.04),rgba(255,250,238,.34) 78%,rgba(255,250,238,.75));}
+.identity-hero-art .hero-building,.identity-hero-art .hero-tree,.identity-hero-art .hero-flag{display:none!important}
+@media(max-width:900px){.auth-visual{background-position:22% center!important}.identity-hero-art{background-position:20% center!important}}
+
 </style>
 </head>
 <body>
@@ -1165,4 +1176,7 @@ document.querySelectorAll(".clickable-stat").forEach(el=>el.addEventListener("ke
 document.addEventListener("DOMContentLoaded",initAuth);
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }
-</script><script src="./archive.js"></script><script src="./outputs.js"></script></body></html>
+</script><script src="./archive.js"></script><script src="./outputs.js"></script><script id="campus-photo-ready">
+(async()=>{try{const r=await fetch('./campus-bg-base64.txt',{cache:'force-cache'});if(!r.ok)throw new Error('campus image unavailable');const b=await r.text();const raw=atob(b.trim());const bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);const url=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));document.documentElement.style.setProperty('--campus-photo','url("'+url+'")');document.documentElement.classList.add('campus-photo-ready');}catch(e){console.warn('Campus photo could not be loaded',e);}})();
+</script>
+</body></html>
