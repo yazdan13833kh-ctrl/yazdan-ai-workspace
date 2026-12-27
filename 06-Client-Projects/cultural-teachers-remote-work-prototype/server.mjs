@@ -132,6 +132,7 @@ async function migrate() {
     if(!presidentSeenColumn.length) await conn.query("ALTER TABLE mission_assignments ADD COLUMN president_seen_at DATETIME NULL");
     const [requestSeenColumn]=await conn.query("SHOW COLUMNS FROM remote_work_requests LIKE 'president_seen_at'");
     if(!requestSeenColumn.length) await conn.query("ALTER TABLE remote_work_requests ADD COLUMN president_seen_at DATETIME NULL");
+    await conn.query("ALTER TABLE work_reports MODIFY status ENUM('submitted','under_review','accepted','rejected','revision_requested') NOT NULL DEFAULT 'submitted'");
     const [googleRefreshColumn]=await conn.query("SHOW COLUMNS FROM user_google_accounts LIKE 'refresh_token_ciphertext'");
     if(!googleRefreshColumn.length) await conn.query("ALTER TABLE user_google_accounts ADD COLUMN refresh_token_ciphertext VARBINARY(2048) NULL, ADD COLUMN granted_scopes VARCHAR(1000) NULL");
     await conn.query("CREATE TABLE IF NOT EXISTS password_reset_codes (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,user_id BIGINT UNSIGNED NOT NULL,code_hash BINARY(32) NOT NULL,expires_at DATETIME NOT NULL,attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY (id),KEY ix_password_reset_user_expiry (user_id,expires_at),CONSTRAINT fk_password_reset_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
@@ -668,8 +669,18 @@ app.post("/api/archive/reports/:id/viewed",auth,president,requireCsrf,async(req,
 });
 app.get("/api/reports",auth,async(req,res)=>{
   const isPresident=req.session.user.role==="president";
-  const [rows]=await db.execute(`SELECT w.*,u.first_name,u.last_name FROM work_reports w JOIN users u ON u.id=w.employee_id ${isPresident?"":"WHERE w.employee_id=?"} ORDER BY w.created_at DESC LIMIT 200`,isPresident?[]:[req.session.user.id]);
-  res.json({reports:rows});
+  const history=isPresident&&String(req.query.view||"")==="history";
+  const where=isPresident?(history?"WHERE w.status IN ('accepted','rejected')":"WHERE w.status IN ('submitted','under_review')"):"WHERE w.employee_id=?";
+  const [rows]=await db.execute(`SELECT w.*,u.first_name,u.last_name,ou.name AS unit_name FROM work_reports w JOIN users u ON u.id=w.employee_id LEFT JOIN organizational_units ou ON ou.id=u.unit_id ${where} ORDER BY COALESCE(w.reviewed_at,w.created_at) DESC LIMIT 300`,isPresident?[]:[req.session.user.id]);
+  res.set("Cache-Control","no-store").json({reports:rows});
+});
+app.post("/api/reports/:id/review",auth,president,requireCsrf,async(req,res)=>{
+  const id=Number(req.params.id),status=String(req.body?.status||""),comment=String(req.body?.comment||"").trim().slice(0,3000);
+  if(!Number.isSafeInteger(id)||id<1||!["accepted","rejected"].includes(status))return res.status(400).json({error:"تصمیم یا شناسه گزارش معتبر نیست."});
+  const [result]=await db.execute("UPDATE work_reports SET status=?,reviewer_id=?,review_comment=?,reviewed_at=NOW() WHERE id=? AND status IN ('submitted','under_review')",[status,req.session.user.id,comment||null,id]);
+  if(!result.affectedRows)return res.status(409).json({error:"این گزارش قبلاً بررسی شده یا دیگر در صف بررسی نیست."});
+  await audit(req.session.user.id,status==="accepted"?"work_report_approved":"work_report_rejected","work_report",id,{hasComment:!!comment});
+  res.json({ok:true,status});
 });
 app.post("/api/reports",auth,requireCsrf,async(req,res)=>{
   const b=req.body||{};if(!b.title||!b.description||!b.reportDate)return res.status(400).json({error:"عنوان، تاریخ و شرح گزارش الزامی است."});
