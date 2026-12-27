@@ -215,7 +215,41 @@
       list.replaceChildren(node("div", "output-empty", error.message || "دریافت خروجی‌ها ناموفق بود."));
     }
   }
+
+  const monthNames=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+  function initMonthlyArchive(){
+    const select=$("employeeArchiveMonth"),button=$("downloadEmployeeMonthlyZip"),status=$("employeeArchiveStatus");
+    if(!select||!button)return;
+    const parts=new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:"UTC"}).formatToParts(new Date());
+    const currentYear=Number(parts.find(p=>p.type==="year")?.value||1405),currentMonth=Number(parts.find(p=>p.type==="month")?.value||10);
+    for(let year=1390;year<=currentYear;year++)for(let month=1;month<=12;month++){
+      if(year===currentYear&&month>currentMonth)continue;
+      select.add(new Option(monthNames[month-1]+" "+fa(year),year+"/"+String(month).padStart(2,"0")));
+    }
+    select.value=currentYear+"/"+String(currentMonth).padStart(2,"0");
+    if(typeof REVIEW_MODE!=="undefined"&&REVIEW_MODE){button.disabled=true;button.title="دریافت فایل در پیش‌نمایش فقط‌خواندنی فعال نیست.";status.textContent="برای دریافت آرشیو واقعی، رئیس دانشگاه باید از مسیر ورود اصلی وارد سامانه شود.";}
+    button.addEventListener("click",async()=>{
+      if(typeof REVIEW_MODE!=="undefined"&&REVIEW_MODE)return;
+      const [yearText,monthText]=select.value.split("/"),year=Number(yearText),month=Number(monthText);
+      const from=jalaliToGregorian(year+"/"+month+"/01");
+      const nextMonth=month===12?jalaliToGregorian((year+1)+"/01/01"):jalaliToGregorian(year+"/"+(month+1)+"/01");
+      if(!from||!nextMonth){status.textContent="تبدیل تاریخ ماه انتخابی ناموفق بود.";return;}
+      const endDate=new Date(nextMonth+"T00:00:00Z");endDate.setUTCDate(endDate.getUTCDate()-1);
+      const to=endDate.toISOString().slice(0,10),label="خروجی فعالیت کارکنان - "+monthNames[month-1]+" "+fa(year);
+      const original=button.textContent;button.disabled=true;button.textContent="در حال آماده‌سازی ZIP...";status.textContent="در حال جمع‌آوری و طبقه‌بندی خروجی‌های کارکنان هستیم.";
+      try{
+        const response=await fetch("/api/archive/monthly.zip?"+new URLSearchParams({from,to,label}),{credentials:"same-origin",cache:"no-store"});
+        if(!response.ok){let message="ساخت فایل ZIP ناموفق بود.";try{const data=await response.json();message=data.error||message;}catch{}throw new Error(message);}
+        const blob=await response.blob(),objectUrl=URL.createObjectURL(blob),link=document.createElement("a");
+        link.href=objectUrl;link.download=label+".zip";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
+        status.textContent="آرشیو "+monthNames[month-1]+" "+fa(year)+" آماده شد. پوشه جداگانه همه کارکنان داخل ZIP قرار دارد.";
+      }catch(error){status.textContent=error.message||"دریافت آرشیو انجام نشد.";}
+      finally{button.disabled=false;button.textContent=original;}
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    initMonthlyArchive();
     $("presidentOutputFilters")?.addEventListener("submit", (event) => { event.preventDefault(); loadPresidentOutputs(); });
     $("outputFiltersClear")?.addEventListener("click", () => {
       ["outputSearch", "outputFrom", "outputTo"].forEach((id) => { if ($(id)) $(id).value = ""; });
