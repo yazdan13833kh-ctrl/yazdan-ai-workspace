@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS work_reports (
   progress_percent TINYINT UNSIGNED NOT NULL DEFAULT 0,
   results TEXT NULL,
   notes TEXT NULL,
-  status ENUM('submitted','under_review','accepted','revision_requested') NOT NULL DEFAULT 'submitted',
+  status ENUM('submitted','under_review','accepted','rejected','revision_requested') NOT NULL DEFAULT 'submitted',
   reviewer_id BIGINT UNSIGNED NULL,
   review_comment TEXT NULL,
   reviewed_at DATETIME NULL,
