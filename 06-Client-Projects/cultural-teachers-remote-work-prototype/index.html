@@ -77,7 +77,7 @@ body{background:var(--bg);color:var(--ink)}
 .president-activity-card{margin:14px 0;padding:20px}
 .activity-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .activity-title-row h3{margin:0 0 5px}
-.activity-plot{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end;min-height:190px;padding:12px 4px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.activity-plot{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(45px,1fr);grid-template-columns:none;gap:10px;align-items:end;min-height:190px;padding:12px 4px 0;border-bottom:1px solid var(--line);overflow-x:auto}
 .activity-month{display:flex;flex-direction:column;align-items:center;justify-content:end;gap:8px;min-width:42px}
 .activity-pair{height:142px;display:flex;align-items:end;justify-content:center;gap:5px;width:100%}
 .activity-bar-column{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:4px;flex:1;min-width:0}
@@ -92,7 +92,7 @@ body{background:var(--bg);color:var(--ink)}
 .activity-filters select{min-height:42px}
 .dashboard-quick-actions{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0 16px}
 .dashboard-quick-actions .btn{box-shadow:none}
-@media(max-width:700px){.activity-plot{grid-template-columns:repeat(6,minmax(45px,1fr));gap:5px;min-height:170px}.activity-pair{height:125px}.president-activity-card{padding:14px}.activity-filters{grid-template-columns:1fr 1fr}.activity-filters button{grid-column:1/-1}.activity-title-row{align-items:flex-start}}
+@media(max-width:700px){.activity-plot{grid-template-columns:none;grid-auto-columns:48px;gap:5px;min-height:170px}.activity-pair{height:125px}.president-activity-card{padding:14px}.activity-filters{grid-template-columns:1fr 1fr}.activity-filters button{grid-column:1/-1}.activity-title-row{align-items:flex-start}}
 .report-inbox-compact{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;background:#fff;border:1px solid var(--line);box-shadow:none}.report-inbox-compact>span{display:flex;flex-direction:column;gap:4px}.report-inbox-compact b{font-size:12px}.report-inbox-compact small{font-size:10px;color:var(--muted);font-weight:400;line-height:1.6}.jalali-calendar-head select{min-width:78px;border:1px solid var(--line);border-radius:8px;padding:5px 7px;background:#f8fafc;color:var(--navy);font:11px Vazirmatn}.section-back{display:inline-flex;align-items:center;gap:7px;margin:0 0 14px auto;min-height:38px;font-size:11px;border-radius:10px}.section-back:focus-visible{outline:3px solid #39a6b4;outline-offset:2px}
 .nav-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-right:5px;border-radius:20px;background:#d94b4b;color:#fff;font-size:10px;font-weight:800;vertical-align:middle}
 .clickable-stat{cursor:pointer;transition:transform .16s ease,border-color .16s ease}.clickable-stat:focus-visible,.clickable-stat:hover{transform:translateY(-2px);border-color:#39a6b4;outline:none}
