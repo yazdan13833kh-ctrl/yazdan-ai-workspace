@@ -403,6 +403,27 @@ app.get("/api/dashboard/summary",auth,async(req,res)=>{
   ]);
   res.json({role:"employee",stats:{requests:total[0].n,pending:pending[0].n,approved:approved[0].n,reports:reports[0].n},latest});
 });
+app.get("/api/dashboard/activity",auth,president,async(req,res)=>{
+  const requestedMonths=Number(req.query.months||6);
+  const months=[3,6,12].includes(requestedMonths)?requestedMonths:6;
+  const rawUnit=String(req.query.unitId||"all");
+  const unitId=rawUnit==="all"?null:Number(rawUnit);
+  if(unitId!==null&&(!Number.isSafeInteger(unitId)||unitId<1))return res.status(400).json({error:"فیلتر واحد سازمانی نامعتبر است."});
+  const fromSql="DATE_SUB(DATE_FORMAT(CURRENT_DATE,'%Y-%m-01'), INTERVAL "+(months-1)+" MONTH)";
+  const unitClause=unitId===null?"":" AND u.unit_id=?";
+  const params=unitId===null?[]:[unitId];
+  const [[requestRows],[reportRows],[units]]=await Promise.all([
+    db.execute("SELECT DATE_FORMAT(r.submitted_at,'%Y-%m') AS period,COUNT(*) AS total FROM remote_work_requests r JOIN users u ON u.id=r.employee_id WHERE r.submitted_at >= "+fromSql+unitClause+" GROUP BY period ORDER BY period",params),
+    db.execute("SELECT DATE_FORMAT(w.created_at,'%Y-%m') AS period,COUNT(*) AS total FROM work_reports w JOIN users u ON u.id=w.employee_id WHERE w.created_at >= "+fromSql+unitClause+" GROUP BY period ORDER BY period",params),
+    db.execute("SELECT id,name FROM organizational_units ORDER BY name")
+  ]);
+  res.set("Cache-Control","no-store").json({
+    months,unitId,
+    requests:requestRows.map(x=>({period:x.period,total:Number(x.total)})),
+    reports:reportRows.map(x=>({period:x.period,total:Number(x.total)})),
+    units
+  });
+});
 app.get("/api/users",auth,president,async(req,res)=>{
   const [rows]=await db.execute("SELECT u.id,u.username,u.role,u.first_name,u.last_name,u.unit_id,ou.name AS unit_name,u.job_title,u.phone_ciphertext,u.date_of_birth_ciphertext,u.account_status,u.must_change_password FROM users u LEFT JOIN organizational_units ou ON ou.id=u.unit_id ORDER BY u.id DESC");
   res.json({users:rows.map(({phone_ciphertext,date_of_birth_ciphertext,...u})=>({...u,phone:decryptPii(phone_ciphertext),date_of_birth:decryptPii(date_of_birth_ciphertext)}))});
