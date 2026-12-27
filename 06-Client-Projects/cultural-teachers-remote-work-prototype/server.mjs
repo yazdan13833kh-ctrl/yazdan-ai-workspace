@@ -308,10 +308,11 @@ app.post("/api/password-reset/confirm",passwordResetLimiter,requireCsrf,async(re
   try{await new Promise((resolve,reject)=>sessionStore.all((error,sessions)=>error?reject(error):resolve(sessions||{}))).then(async sessions=>{for(const [sid,data] of Object.entries(sessions)){if(Number(data?.user?.id)===Number(row.id))await new Promise((resolve,reject)=>sessionStore.destroy(sid,error=>error?reject(error):resolve()));}});}catch(error){console.error("Password reset session cleanup failed:",error.message);}
   await audit(row.id,"password_reset_completed","user",row.id,{method:"verified_gmail_otp"});res.set("Cache-Control","no-store").json({ok:true,message:"رمز عبور با موفقیت تغییر کرد. اکنون می‌توانید وارد شوید."});
 });
+function normalizeLoginUsername(value){return String(value||"").trim().replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).toLowerCase();}
 app.post("/api/login",loginLimiter,requireCsrf,async(req,res)=>{
-  const username=String(req.body?.username||"").trim(); const password=String(req.body?.password||"");
+  const username=normalizeLoginUsername(req.body?.username); const password=String(req.body?.password||"");
   if(!username||!password||username.length>80||password.length>256) return res.status(400).json({error:"نام کاربری یا رمز عبور نامعتبر است."});
-  const [rows]=await db.execute("SELECT * FROM users WHERE username=? AND account_status='active' LIMIT 1",[username]);
+  const [rows]=await db.execute("SELECT * FROM users WHERE LOWER(username)=? AND account_status='active' LIMIT 1",[username]);
   const user=rows[0];
   if(!user || (user.locked_until && new Date(user.locked_until)>new Date()) || !(await argon2.verify(user.password_hash,password).catch(()=>false))) {
     if(user) await db.execute("UPDATE users SET failed_login_count=failed_login_count+1, locked_until=IF(failed_login_count+1>=8,DATE_ADD(NOW(),INTERVAL 15 MINUTE),locked_until) WHERE id=?",[user.id]);
