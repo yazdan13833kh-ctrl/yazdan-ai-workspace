@@ -578,6 +578,7 @@ async function loadDashboard(){
    document.getElementById("reportTotalReports").textContent=j.stats.totalReports;
    document.getElementById("reportEmployees").textContent=j.stats.employees;
    render("presidentLatestRequests",j.latest||[],true);
+   loadPresidentActivityChart();
    const reportBox=document.getElementById("presidentLatestWorkReports");
    const reportCount=document.getElementById("dashboardPendingReports");
    if(reportCount)reportCount.textContent=new Intl.NumberFormat("fa-IR").format(j.stats.reports)+" گزارش";
@@ -591,6 +592,50 @@ async function loadDashboard(){
   }
  }catch(e){toast(e.message||"دریافت اطلاعات داشبورد ناموفق بود.");}
 }
+async function loadPresidentActivityChart(){
+ const chart=document.getElementById("presidentActivityChart");
+ if(!chart||currentRole!=="president")return;
+ const months=Number(document.getElementById("activityMonths")?.value||6);
+ const unitId=String(document.getElementById("activityUnit")?.value||"all");
+ chart.innerHTML='<p class="hint">در حال به‌روزرسانی نمودار...</p>';
+ try{
+  const data=await apiGet("/api/dashboard/activity?months="+encodeURIComponent(months)+"&unitId="+encodeURIComponent(unitId));
+  const unitSelect=document.getElementById("activityUnit");
+  if(unitSelect&&unitSelect.options.length<=1){
+   (data.units||[]).forEach(unit=>{const option=document.createElement("option");option.value=String(unit.id);option.textContent=unit.name;unitSelect.appendChild(option);});
+   unitSelect.value=unitId;
+  }
+  const requestMap=new Map((data.requests||[]).map(x=>[x.period,Number(x.total)||0]));
+  const reportMap=new Map((data.reports||[]).map(x=>[x.period,Number(x.total)||0]));
+  const now=new Date(),periods=[];
+  for(let offset=months-1;offset>=0;offset--){const d=new Date(now.getFullYear(),now.getMonth()-offset,1);periods.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"));}
+  const values=periods.flatMap(p=>[requestMap.get(p)||0,reportMap.get(p)||0]);
+  const max=Math.max(1,...values),number=new Intl.NumberFormat("fa-IR");
+  chart.replaceChildren();
+  periods.forEach(period=>{
+   const group=document.createElement("div");group.className="activity-month";
+   const pair=document.createElement("div");pair.className="activity-pair";
+   [[requestMap.get(period)||0,"requests","درخواست"],[reportMap.get(period)||0,"reports","گزارش"]].forEach(([value,kind,label])=>{
+    const col=document.createElement("div");col.className="activity-bar-column";
+    const count=document.createElement("strong");count.textContent=number.format(value);
+    const bar=document.createElement("div");bar.className="activity-bar "+kind;bar.style.height=Math.max(3,Math.round(value/max*105))+"px";bar.title=label+": "+number.format(value);
+    col.append(count,bar);pair.appendChild(col);
+   });
+   const month=document.createElement("small");
+   const parts=period.split("-").map(Number);
+   month.textContent=new Date(parts[0],parts[1]-1,1).toLocaleDateString("fa-IR-u-ca-persian",{month:"short",year:"2-digit"});
+   group.append(pair,month);chart.appendChild(group);
+  });
+  const totalRequests=values.filter((_,i)=>i%2===0).reduce((a,b)=>a+b,0);
+  const totalReports=values.filter((_,i)=>i%2===1).reduce((a,b)=>a+b,0);
+  const summary=document.getElementById("activityChartSummary");
+  if(summary)summary.textContent="در این بازه: "+number.format(totalRequests)+" درخواست و "+number.format(totalReports)+" گزارش ثبت شده است."+(unitId==="all"?" · همه واحدها":" · فیلترشده بر اساس واحد انتخابی");
+ }catch(error){chart.replaceChildren();const message=document.createElement("p");message.className="hint";message.textContent=error.message||"دریافت آمار نمودار ناموفق بود.";chart.appendChild(message);}
+}
+document.getElementById("activityMonths")?.addEventListener("change",loadPresidentActivityChart);
+document.getElementById("activityUnit")?.addEventListener("change",loadPresidentActivityChart);
+document.getElementById("resetActivityFilters")?.addEventListener("click",()=>{const months=document.getElementById("activityMonths"),unit=document.getElementById("activityUnit");if(months)months.value="6";if(unit)unit.value="all";loadPresidentActivityChart();});
+
 let activeRequestStatusFilter="all";
 let activeEmployeesOnly=false;
 function openActiveEmployees(){activeEmployeesOnly=true;showPage("staff");}
@@ -603,7 +648,7 @@ document.getElementById("staffSearch")?.addEventListener("input",applyStaffSearc
 let presidentSearchTimer=null;
 async function runPresidentGlobalSearch(){
  const input=document.getElementById("presidentQuickSearch"),box=document.getElementById("presidentQuickSearchResults"),q=String(input?.value||"").trim();
- if(!box)return;box.innerHTML="";
+ if(!box)return;box.hidden=false;box.innerHTML="";
  if(q.length<2){box.textContent="برای جست‌وجو حداقل دو نویسه وارد کنید.";return;}
  const loading=document.createElement("p");loading.className="hint";loading.textContent="در حال جست‌وجو در اطلاعات سامانه...";box.appendChild(loading);
  try{
