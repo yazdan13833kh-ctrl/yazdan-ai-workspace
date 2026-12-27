@@ -520,7 +520,7 @@ app.post("/api/users/import",auth,president,requireCsrf,upload.single("file"),as
 });
 app.get("/api/requests",auth,async(req,res)=>{
   const isPresident=req.session.user.role==="president";
-  const [rows]=await db.execute(`SELECT r.*,u.first_name,u.last_name,u.username FROM remote_work_requests r JOIN users u ON u.id=r.employee_id ${isPresident?"":"WHERE r.employee_id=?"} ORDER BY r.submitted_at DESC LIMIT 200`,isPresident?[]:[req.session.user.id]);
+  const [rows]=await db.execute(`SELECT r.*,u.first_name,u.last_name,u.username,ou.name AS unit_name FROM remote_work_requests r JOIN users u ON u.id=r.employee_id LEFT JOIN organizational_units ou ON ou.id=u.unit_id ${isPresident?"":"WHERE r.employee_id=?"} ORDER BY r.submitted_at DESC LIMIT 200`,isPresident?[]:[req.session.user.id]);
   res.json({requests:rows});
 });
 app.post("/api/requests",auth,requireCsrf,async(req,res)=>{
