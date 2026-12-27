@@ -560,7 +560,7 @@ app.get("/api/archive",auth,president,async(req,res)=>{
   const status=String(req.query.status||"").trim();
   const employeeId=employeeIdRaw?Number(employeeIdRaw):null;
   const missionId=missionIdRaw?Number(missionIdRaw):null;
-  const allowedStatuses=new Set(["assigned","in_progress","submitted","completed","overdue","under_review","accepted","revision_requested","clean","validated","blocked","failed"]);
+  const allowedStatuses=new Set(["assigned","in_progress","submitted","completed","overdue","under_review","accepted","rejected","revision_requested","clean","validated","blocked","failed"]);
   if(employeeIdRaw&&(!/^\d+$/.test(employeeIdRaw)||!Number.isSafeInteger(employeeId)||employeeId<1))return res.status(400).json({error:"کارمند انتخاب‌شده معتبر نیست."});
   if(missionIdRaw&&(!/^\d+$/.test(missionIdRaw)||!Number.isSafeInteger(missionId)||missionId<1))return res.status(400).json({error:"مأموریت انتخاب‌شده معتبر نیست."});
   if(status&&!allowedStatuses.has(status))return res.status(400).json({error:"وضعیت انتخاب‌شده معتبر نیست."});
@@ -576,11 +576,11 @@ app.get("/api/archive",auth,president,async(req,res)=>{
   if(employee){reportWhere.push("(u.first_name LIKE ? OR u.last_name LIKE ? OR CONCAT(u.first_name,' ',u.last_name) LIKE ? OR w.title LIKE ?)");reportParams.push(like,like,like,like);}
   if(unitId){reportWhere.push("u.unit_id=?");reportParams.push(unitId);}
   if(employeeId){reportWhere.push("u.id=?");reportParams.push(employeeId);}
-  if(["submitted","under_review","accepted","revision_requested"].includes(status)){reportWhere.push("w.status=?");reportParams.push(status);}
+  if(["submitted","under_review","accepted","rejected","revision_requested"].includes(status)){reportWhere.push("w.status=?");reportParams.push(status);}
   if(from){reportWhere.push("DATE(w.created_at)>=?");reportParams.push(from);}
   if(to){reportWhere.push("DATE(w.created_at)<=?");reportParams.push(to);}
   let reports=[];
-  if((kind==="all"||kind==="report")&&(!status||["submitted","under_review","accepted","revision_requested"].includes(status))){
+  if((kind==="all"||kind==="report")&&(!status||["submitted","under_review","accepted","rejected","revision_requested"].includes(status))){
     const [rows]=await db.execute(`SELECT w.id,w.employee_id,w.title,w.report_date,w.description,w.progress_percent,w.results,w.notes,w.status,w.review_comment,w.created_at,u.first_name,u.last_name,u.username,ou.name AS unit_name,(SELECT MAX(v.created_at) FROM audit_logs v WHERE v.actor_id=? AND v.action='president_viewed' AND v.entity_type='work_report' AND v.entity_id=w.id) AS president_seen_at,(SELECT COUNT(*) FROM file_attachments f WHERE f.report_id=w.id) AS attachment_count FROM work_reports w JOIN users u ON u.id=w.employee_id LEFT JOIN organizational_units ou ON ou.id=u.unit_id ${reportWhere.length?"WHERE "+reportWhere.join(" AND "):""} ORDER BY w.created_at DESC LIMIT 250`,[req.session.user.id,...reportParams]);
     reports=rows;
   }
