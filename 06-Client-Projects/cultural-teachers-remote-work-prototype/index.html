@@ -292,8 +292,13 @@ document.querySelectorAll('[data-jalali-date]').forEach(el=>{
  const head=document.createElement('div');head.className='jalali-calendar-head';
  const prev=document.createElement('button');prev.type='button';prev.textContent='‹';prev.setAttribute('aria-label','ماه قبل');
  const caption=document.createElement('strong');
+ const monthSelect=document.createElement('select');monthSelect.className='jalali-calendar-month';monthSelect.setAttribute('aria-label','انتخاب ماه');
+ const yearSelect=document.createElement('select');yearSelect.className='jalali-calendar-year';yearSelect.setAttribute('aria-label','انتخاب سال');
+ const calendarMonths=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+ calendarMonths.forEach((name,index)=>monthSelect.add(new Option(name,String(index+1))));
+ for(let year=1400;year<=1420;year++)yearSelect.add(new Option(persianDigits(year),String(year)));
  const next=document.createElement('button');next.type='button';next.textContent='›';next.setAttribute('aria-label','ماه بعد');
- head.append(prev,caption,next);
+ head.append(prev,monthSelect,yearSelect,next);
  const weekdays=document.createElement('div');weekdays.className='jalali-calendar-weekdays';
  ['ش','ی','د','س','چ','پ','ج'].forEach(x=>{const d=document.createElement('span');d.textContent=x;weekdays.appendChild(d);});
  const days=document.createElement('div');days.className='jalali-calendar-days';popup.append(head,weekdays,days);wrap.append(trigger,popup);
@@ -301,6 +306,8 @@ document.querySelectorAll('[data-jalali-date]').forEach(el=>{
  const monthFormatter=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'long',timeZone:'UTC'});
  function renderCalendar(){
   const firstIso=jalaliToGregorian(view.year+'/'+view.month+'/1');if(!firstIso)return;
+  if([...yearSelect.options].some(o=>Number(o.value)===view.year))yearSelect.value=String(view.year);
+  monthSelect.value=String(view.month);
   const first=new Date(firstIso+'T00:00:00Z');caption.textContent=monthFormatter.format(first);
   days.innerHTML='';const offset=(first.getUTCDay()+1)%7;
   for(let i=0;i<offset;i++){const blank=document.createElement('span');blank.className='jalali-calendar-blank';days.appendChild(blank);}
@@ -314,6 +321,8 @@ document.querySelectorAll('[data-jalali-date]').forEach(el=>{
  }
  function shiftMonth(delta){view.month+=delta;if(view.month<1){view.month=12;view.year--;}if(view.month>12){view.month=1;view.year++;}renderCalendar();}
  prev.addEventListener('click',()=>shiftMonth(-1));next.addEventListener('click',()=>shiftMonth(1));
+ monthSelect.addEventListener('change',()=>{view.month=Number(monthSelect.value);renderCalendar();});
+ yearSelect.addEventListener('change',()=>{view.year=Number(yearSelect.value);renderCalendar();});
  trigger.addEventListener('click',()=>{const current=jalaliMonthParts(el.value)||jalaliMonthParts(gregorianToJalali(new Date().toISOString().slice(0,10)));if(current)view={year:current.year,month:current.month};renderCalendar();popup.hidden=!popup.hidden;});
  document.addEventListener('click',e=>{if(!wrap.contains(e.target))popup.hidden=true;});
  el.addEventListener('blur',()=>{if(el.value&&!getDateValue(el))el.setCustomValidity('تاریخ شمسی معتبر وارد کنید؛ نمونه: ۱۴۰۵/۱۰/۰۴');else el.setCustomValidity('');});
