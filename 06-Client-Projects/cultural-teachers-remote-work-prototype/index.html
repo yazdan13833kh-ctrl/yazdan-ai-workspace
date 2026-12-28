@@ -658,6 +658,38 @@ tr:last-child td{border-bottom:0}
   .side .nav-group-title{color:#e5ddc9!important}
 }
 
+
+/* Final correction: recolor the white source emblem and eliminate the white mobile header strip. */
+@media(max-width:900px){
+  .top,
+  main.main>header.top{
+    background:#f3ecdc!important;
+    background-color:#f3ecdc!important;
+    background-image:linear-gradient(110deg,#f7f1e4 0%,#eee5d2 100%)!important;
+    border:0!important;
+    border-bottom:2px solid #c6a253!important;
+  }
+  .top:before{
+    background:linear-gradient(90deg,rgba(247,241,228,.98),rgba(238,229,210,.96))!important;
+  }
+  .top:after{background:linear-gradient(90deg,#0b4936 0 42%,#c6a253 42% 72%,#0b4936 72%)!important}
+  .top-logo,.side .brand-mark{
+    background:#fffdf6!important;
+    border:1px solid #d8cba9!important;
+    border-radius:11px!important;
+    padding:5px!important;
+    object-fit:contain!important;
+    filter:brightness(0) saturate(100%) invert(24%) sepia(22%) saturate(1110%) hue-rotate(98deg) brightness(87%) contrast(91%)!important;
+    opacity:1!important;
+  }
+  .side .nav button.active{
+    background:#f1e5c8!important;
+    color:#174832!important;
+    border-color:#c9ad70!important;
+    box-shadow:inset -4px 0 #ad8740!important;
+  }
+}
+
 </style>
 </head>
 <body>
