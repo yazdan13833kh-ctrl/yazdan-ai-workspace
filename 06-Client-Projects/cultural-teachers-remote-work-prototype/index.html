@@ -466,12 +466,86 @@ tr:last-child td{border-bottom:0}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
+
+/* Refined curved login composition */
+.auth-gate{background:#f6f1e6}
+.auth-layout{grid-template-columns:55% 45%;direction:ltr;width:min(1240px,100%);min-height:min(700px,calc(100svh - 48px));max-height:calc(100svh - 48px);border:1px solid #e8dfcc;border-radius:34px 22px 34px 22px;background:#fffdf8;box-shadow:0 28px 90px rgba(37,59,39,.16)}
+.auth-visual{grid-column:1;grid-row:1;min-height:620px;padding:38px 55px;background:#dce7d7}
+.campus-photo-layer{background-position:center center;background-size:cover}
+.auth-visual:before{display:block;z-index:4;top:-18%;right:-248px;width:470px;height:136%;border-radius:50%;background:#fffdf8;box-shadow:-7px 0 0 #c9a24b,-14px 0 0 #1f4d2e;pointer-events:none}
+.auth-visual:after{z-index:2;background:linear-gradient(180deg,rgba(8,48,30,.05),rgba(8,48,30,.24))}
+.visual-copy{z-index:3;max-width:390px;margin-left:0;margin-right:auto;padding:28px 30px;border:1px solid rgba(255,255,255,.75);border-radius:26px;background:rgba(255,252,242,.83);backdrop-filter:blur(8px);box-shadow:0 16px 40px rgba(22,51,31,.18);text-align:center}
+.visual-copy .auth-mark{width:86px;height:100px;flex-basis:100px;margin:0 auto 10px}
+.visual-copy .visual-kicker{font-size:15px;color:#718665}
+.visual-copy h2{margin:2px 0 4px;color:#1f4d2e;font-size:30px;font-weight:900;line-height:1.55}
+.visual-copy .visual-subtitle{margin:0;color:#3f5b43;font-size:16px;font-weight:800}
+.visual-copy .visual-tagline{margin:8px 0 0;color:#7a693f;font-size:14px}
+.visual-ribbon{z-index:5;height:20px;background:linear-gradient(90deg,#1f4d2e 0 38%,#c9a24b 38% 70%,#1f4d2e 70%)}
+.curve-leaf{position:absolute;z-index:6;right:26px;bottom:40px;width:29px;height:13px;border-radius:100% 0 100% 0;background:#477b4c;transform:rotate(-25deg);box-shadow:0 1px 5px #193e2a35;pointer-events:none}
+.curve-leaf-two{right:52px;bottom:59px;width:20px;height:10px;background:#c9a24b;transform:rotate(25deg)}
+.auth-card{grid-column:2;grid-row:1;align-self:center;justify-self:center;width:min(440px,calc(100% - 78px));margin:35px auto;padding:40px 30px;direction:rtl;text-align:right;animation:login-card-enter .65s cubic-bezier(.2,.8,.2,1) both}
+@keyframes login-card-enter{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+.login-eyebrow{display:inline-flex;margin-bottom:12px;padding:5px 13px;border:1px solid #e5dfce;border-radius:999px;background:#f6f3e9;color:#728168;font-size:12px;font-weight:800}
+.auth-card h1{margin:0 0 8px;color:#1f4d2e;font-size:31px;line-height:1.5}
+.auth-card>p{margin:0 0 26px;color:#758071;font-size:15px;line-height:2}
+.login-field{margin:0 0 17px!important}
+.login-field>label{margin-bottom:8px;color:#354f39;font-size:14px;font-weight:800}
+.login-input-wrap{position:relative;display:flex;align-items:center;min-height:56px;border:1px solid #e1dfd4;border-radius:15px;background:#fff;box-shadow:0 5px 18px rgba(45,65,43,.055);transition:border-color .2s,box-shadow .2s}
+.login-input-wrap:focus-within{border-color:#9bb28e;box-shadow:0 0 0 4px rgba(83,126,76,.11),0 6px 20px rgba(45,65,43,.07)}
+.login-field-icon{display:grid;place-items:center;width:48px;flex:0 0 48px;color:#7b9473}
+.login-field-icon svg,.password-visibility svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.login-input-wrap input{width:100%;min-width:0;min-height:54px;padding:10px 4px 10px 14px;border:0!important;border-radius:15px;background:transparent!important;box-shadow:none!important;color:#293b30;font-family:Vazirmatn,Tahoma,sans-serif;font-size:16px;outline:0}
+.login-input-wrap input::placeholder{color:#a0a698}
+.password-visibility{display:grid;place-items:center;width:46px;height:46px;flex:0 0 46px;margin-left:5px;border:0;border-radius:12px;background:transparent;color:#82907d;cursor:pointer}
+.password-visibility:hover{background:#f0f3eb;color:#1f4d2e}
+.login-submit{min-height:54px;border-radius:999px!important;background:#1f4d2e!important;box-shadow:0 9px 20px rgba(31,77,46,.2)!important;font-size:16px!important;letter-spacing:0}
+.login-submit span{font-size:20px;margin-right:5px}
+.auth-card .row{margin-top:14px!important}
+@media(max-width:900px){
+ .auth-layout{grid-template-columns:1fr;grid-template-rows:minmax(190px,32svh) auto;direction:rtl;width:min(620px,100%);min-height:0;max-height:calc(100svh - 24px);overflow-y:auto}
+ .auth-visual{grid-column:1;grid-row:1;min-height:220px;padding:16px 20px}
+ .auth-visual:before{top:auto;right:-12%;bottom:-230px;width:124%;height:330px;border-radius:50%;box-shadow:0 -6px 0 #c9a24b,0 -12px 0 #1f4d2e}
+ .visual-copy{max-width:340px;margin:0 auto;padding:13px 20px}
+ .visual-copy .auth-mark{width:55px;height:62px;flex-basis:62px;margin-bottom:3px}
+ .visual-copy h2{font-size:23px}
+ .visual-copy .visual-subtitle{font-size:14px}
+ .visual-copy .visual-tagline{font-size:12px;margin-top:3px}
+ .auth-card{grid-column:1;grid-row:2;width:min(460px,calc(100% - 40px));margin:0 auto;padding:25px 20px 30px}
+ .auth-card h1{font-size:27px}
+}
+@media(max-width:600px){
+ .auth-gate{padding:8px;background:#f6f1e6}
+ .auth-layout{grid-template-rows:minmax(165px,27svh) auto;max-height:calc(100svh - 16px);border-radius:22px 14px 22px 14px}
+ .auth-visual{min-height:165px;padding:8px 12px}
+ .auth-visual:before{right:-16%;bottom:-185px;width:132%;height:255px;box-shadow:0 -4px 0 #c9a24b,0 -9px 0 #1f4d2e}
+ .visual-copy{flex-direction:column;gap:0;max-width:280px;padding:8px 14px;border-radius:17px}
+ .visual-copy .auth-mark{width:38px;height:43px;flex-basis:43px;margin:0 auto 2px}
+ .visual-copy .visual-kicker{display:block;font-size:11px}
+ .visual-copy h2{font-size:18px;line-height:1.4}
+ .visual-copy .visual-subtitle{font-size:12px}
+ .visual-copy .visual-tagline{font-size:11px}
+ .curve-leaf{right:18px;bottom:24px;width:20px;height:9px}
+ .curve-leaf-two{right:36px;bottom:38px;width:15px;height:7px}
+ .auth-card{width:100%;padding:20px 17px 22px}
+ .login-eyebrow{margin-bottom:8px}
+ .auth-card h1{font-size:25px}
+ .auth-card>p{margin-bottom:18px;font-size:14px}
+ .login-input-wrap{min-height:52px}
+ .login-input-wrap input{min-height:50px}
+ .login-submit{min-height:51px}
+}
+@media(max-height:700px) and (min-width:601px){
+ .auth-layout{min-height:0;max-height:calc(100svh - 24px)}
+ .auth-visual{min-height:540px}
+ .auth-card{margin:18px auto;padding-top:24px;padding-bottom:24px}
+}
+
 </style>
 </head>
 <body>
 <div class="auth-gate" id="authGate"><div class="auth-layout"><aside class="auth-visual" aria-label="تصویر دانشگاه و هویت بصری سامانه">
 <div class="campus-photo-layer" aria-hidden="true"></div>
-<div class="visual-copy"><img class="auth-mark" src="https://cfu.ac.ir/images/www/fa/website/original/2025/1744016364-67f393ec5b150-logo2-1.png" alt="نشان رسمی دانشگاه فرهنگیان"><span class="visual-kicker">دانشگاه فرهنگیان</span><h2>سامانه دورکاری دانشگاه فرهنگیان</h2><p>مدیریت هوشمند فرایندها، درخواست‌ها و خروجی‌های کاری</p></div><div class="visual-ribbon"></div></aside><div class="auth-card"><h1 id="authHeading">ورود به سامانه</h1><p id="authDescription">برای ورود، نام کاربری و رمز عبور اختصاصی خود را وارد کنید. در صورت دریافت رمز موقت، پس از ورود آن را تغییر دهید.</p><form id="loginForm"><div class="field"><label>نام کاربری</label><input id="loginUsername" autocomplete="username" required maxlength="80" placeholder="نام کاربری اختصاصی"></div><div class="field" style="margin-top:12px"><label>رمز عبور</label><input id="loginPassword" type="password" autocomplete="current-password" required maxlength="256"></div><button class="btn" style="width:100%;margin-top:16px" type="submit">ورود به سامانه</button></form>
+<div class="visual-copy"><img class="auth-mark" src="https://cfu.ac.ir/images/www/fa/website/original/2025/1744016364-67f393ec5b150-logo2-1.png" alt="نشان رسمی دانشگاه فرهنگیان"><span class="visual-kicker">دانشگاه فرهنگیان</span><h2>دانشگاه فرهنگیان</h2><p class="visual-subtitle">سامانه دورکاری و مدیریت منابع انسانی</p><p class="visual-tagline">با همراهی شما، برای فردایی روشن‌تر</p></div><div class="visual-ribbon"></div><span class="curve-leaf curve-leaf-one" aria-hidden="true"></span><span class="curve-leaf curve-leaf-two" aria-hidden="true"></span></aside><div class="auth-card"><div class="login-eyebrow">درگاه یکپارچه خدمات کارکنان</div><h1 id="authHeading">ورود به سامانه</h1><p id="authDescription">برای ادامه، نام کاربری و رمز عبور سازمانی خود را وارد کنید.</p><form id="loginForm"><div class="field login-field"><label for="loginUsername">نام کاربری</label><div class="login-input-wrap"><span class="login-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.7-4 3.2-6 7.5-6s6.8 2 7.5 6"/></svg></span><input id="loginUsername" autocomplete="username" required maxlength="80" placeholder="نام کاربری اختصاصی"></div></div><div class="field login-field"><label for="loginPassword">رمز عبور</label><div class="login-input-wrap"><span class="login-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="2.2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span><input id="loginPassword" type="password" autocomplete="current-password" required maxlength="256" placeholder="رمز عبور خود را وارد کنید"><button class="password-visibility" id="toggleLoginPassword" type="button" aria-label="نمایش رمز عبور" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/></svg></button></div></div><button class="btn login-submit" style="width:100%;margin-top:20px" type="submit">ورود به سامانه <span aria-hidden="true">←</span></button></form>
 <div class="row" style="justify-content:center;margin-top:12px"><button class="btn light" id="showPasswordReset" type="button">فراموشی رمز عبور</button></div>
 <form id="passwordResetRequestForm" style="display:none;margin-top:14px">
 <div class="field"><label for="resetEmail">ایمیل تأییدشده رئیس دانشگاه</label><input id="resetEmail" type="email" autocomplete="email" maxlength="254" required placeholder="name@gmail.com"></div>
@@ -806,6 +880,7 @@ document.getElementById("loginForm").addEventListener("submit",async e=>{
  }catch(err){showAuthError(err.message||"ورود انجام نشد. دوباره تلاش کنید.");password.focus();}
  finally{if(button){button.disabled=false;button.textContent="ورود به سامانه";}}
 });
+document.getElementById("toggleLoginPassword").addEventListener("click",()=>{const input=document.getElementById("loginPassword"),button=document.getElementById("toggleLoginPassword"),visible=input.type==="password";input.type=visible?"text":"password";button.setAttribute("aria-pressed",String(visible));button.setAttribute("aria-label",visible?"مخفی‌کردن رمز عبور":"نمایش رمز عبور");input.focus();});
 document.getElementById("changePasswordForm").addEventListener("submit",async e=>{e.preventDefault();const oldPassword=document.getElementById("oldPassword").value,newPassword=document.getElementById("newPassword").value;if(newPassword!==document.getElementById("confirmPassword").value){showAuthError("تکرار رمز جدید مطابقت ندارد.");return;}try{const newUsername=currentUser?.role==="president"?document.getElementById("firstPresidentUsername").value.trim():undefined;if(currentUser?.role==="president"&&!/^[A-Za-z0-9_-]{4,80}$/.test(newUsername)){showAuthError("نام کاربری باید ۴ تا ۸۰ نویسه و شامل حروف انگلیسی، عدد، خط تیره یا زیرخط باشد.");return;}const j=await apiPost("/api/change-password",{oldPassword,newPassword,...(newUsername?{newUsername}:{})});document.getElementById("authGate").style.display="none";enterApplication({...j.user,mustChangePassword:false});toast("رمز عبور با موفقیت تغییر کرد.");}catch(err){showAuthError(err.message);}});
 async function initAuth(){if(REVIEW_MODE){startReviewMode();return;}try{await refreshCsrf();const j=await apiGet("/api/me");if(j.user)enterApplication(j.user);else showLogin();}catch{showLogin();}}
 async function loadReports(){try{const [r,q]=await Promise.all([apiGet("/api/reports"+(currentRole==="president"&&currentPage==="employee-history"?"?view=history": "")),apiGet("/api/requests")]);const rb=document.getElementById("myReportsRows"),qb=document.getElementById("myRequestRows");if(rb&&qb){rb.innerHTML="";qb.innerHTML="";r.reports.forEach(x=>{const tr=document.createElement("tr");tr.dataset.historyType="report";tr.dataset.historyStatus=x.status||"submitted";[x.title,fmtDate(x.report_date),reportStatusText(x.status)].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});rb.appendChild(tr);});q.requests.forEach(x=>{const tr=document.createElement("tr");tr.dataset.historyType="request";tr.dataset.historyStatus=x.status||"pending";[reasonText(x.reason_category),fmtDate(x.start_date)+" تا "+fmtDate(x.end_date),({pending:"در انتظار بررسی",approved:"تأییدشده",rejected:"ردشده",revision_requested:"نیازمند اصلاح"})[x.status]||"در حال بررسی",x.review_comment||"—"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});qb.appendChild(tr);});if(!r.reports.length)rb.innerHTML='<tr><td colspan="3">هنوز گزارشی ثبت نشده است.</td></tr>';if(!q.requests.length)qb.innerHTML='<tr><td colspan="4">هنوز درخواستی ثبت نشده است.</td></tr>';setHistoryFilter(activeHistoryFilter);}
