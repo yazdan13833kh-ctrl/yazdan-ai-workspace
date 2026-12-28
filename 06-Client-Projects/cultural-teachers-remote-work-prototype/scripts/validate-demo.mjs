@@ -65,6 +65,38 @@ const required = [
 for (const item of required) {
   if (!html.includes(item)) throw new Error(`Missing required UI feature: ${item}`);
 }
+
+const sectionIds = new Set([...html.matchAll(/<section\\b[^>]*\\bid="([^"]+)"/g)].map((match) => match[1]));
+const policyStart = html.indexOf("const PAGE_ROLE_ACCESS=Object.freeze({");
+const policyEnd = html.indexOf("});", policyStart);
+if (policyStart < 0 || policyEnd < 0) throw new Error("Role-specific page access policy is missing.");
+const policyText = html.slice(policyStart, policyEnd);
+const rolePolicies = new Map([...policyText.matchAll(/(?:^|[,\\n])\\s*"?([\\w-]+)"?\\s*:\\s*\\[([^\\]]+)\\]/g)].map((match) => [
+  match[1],
+  [...match[2].matchAll(/"(president|employee)"/g)].map((role) => role[1])
+]));
+for (const id of sectionIds) {
+  if (!rolePolicies.has(id)) throw new Error(`Page "${id}" has no explicit role policy.`);
+}
+const navItems = [...html.matchAll(/<button\\b[^>]*data-page="([^"]+)"[^>]*data-roles="([^"]+)"/g)];
+for (const item of navItems) {
+  const page = item[1];
+  const declaredRoles = item[2].split(",").map((role) => role.trim());
+  if (!sectionIds.has(page)) throw new Error(`Navigation item "${page}" points to a missing page.`);
+  if (!rolePolicies.has(page) || declaredRoles.some((role) => !rolePolicies.get(page).includes(role))) {
+    throw new Error(`Navigation item "${page}" does not match its page role policy.`);
+  }
+}
+const onboardingPages = [...html.matchAll(/page:"([^"]+)"/g)].map((match) => match[1]);
+for (const page of onboardingPages) {
+  if (!sectionIds.has(page) || !rolePolicies.has(page)) throw new Error(`Onboarding points to missing or unauthorized page "${page}".`);
+}
+const backdropStyle = html.match(/\\.tour-backdrop\\{([^}]*)\\}/)?.[1] || "";
+const tourCardStyle = html.match(/\\.tour-card\\{([^}]*)\\}/)?.[1] || "";
+if (!backdropStyle.includes("pointer-events:none") || !tourCardStyle.includes("pointer-events:auto")) {
+  throw new Error("The onboarding overlay must not block the main navigation.");
+}
+
 const localStorageCalls = [...html.matchAll(/localStorage\.(?:getItem|setItem|removeItem)\(([^)]*)\)/g)];
 const allowedLocalStorageKeys = new Set(["key", '"onboarding_seen_"+currentUser.id']);
 if (localStorageCalls.some((match) => !allowedLocalStorageKeys.has(match[1].split(",")[0].trim()))) {
