@@ -555,6 +555,68 @@ tr:last-child td{border-bottom:0}
  .auth-layout:after{display:block!important;top:calc(27svh - 24px);left:-10%;width:120%;height:52px;border-radius:50%;background:#fffdf7;box-shadow:0 -4px 0 #c6a253,0 -8px 0 #1f4d2e}
  .auth-visual:before,.auth-visual:after{display:none!important}
 }
+
+/* Mobile navigation drawer: clear stacking, stable university identity, and tidy menu rhythm. */
+@media(max-width:900px){
+  .drawer-backdrop{z-index:110!important}
+  .side{
+    z-index:120!important;
+    width:min(340px,88vw)!important;
+    max-width:88vw!important;
+    height:100dvh!important;
+    top:0!important;bottom:0!important;right:0!important;
+    padding:0 13px 18px!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain;
+    display:flex!important;
+    flex-direction:column!important;
+    gap:0!important;
+    isolation:isolate;
+  }
+  .side .brand{
+    position:sticky!important;top:0!important;z-index:3!important;
+    flex:0 0 auto!important;
+    display:flex!important;align-items:center!important;
+    min-height:94px!important;
+    margin:0 -13px!important;
+    padding:15px 17px!important;
+    gap:12px!important;
+    background:linear-gradient(145deg,#0b2035,#14546a)!important;
+    border-bottom:1px solid #ffffff2b!important;
+    box-shadow:0 8px 18px #06192b24!important;
+  }
+  .side .brand-mark{
+    display:block!important;visibility:visible!important;
+    width:58px!important;height:58px!important;
+    flex:0 0 58px!important;object-fit:contain!important;
+    background:#fff!important;border-radius:13px!important;padding:4px!important;
+  }
+  .side .brand>div{min-width:0!important;flex:1!important}
+  .side .brand b{display:block!important;font-size:14px!important;line-height:1.8!important;white-space:normal!important}
+  .side .brand small{display:block!important;font-size:10px!important;line-height:1.8!important;white-space:normal!important}
+  .side .nav{
+    display:flex!important;flex:1 0 auto!important;
+    width:100%!important;min-width:0!important;
+    margin:14px 0 0!important;padding:0 0 10px!important;
+    gap:15px!important;
+  }
+  .side .nav-group{display:flex!important;gap:5px!important;width:100%!important;min-width:0!important}
+  .side .nav-group-title{padding:5px 12px 6px!important;font-size:10px!important;line-height:1.7!important}
+  .side .nav button{
+    display:flex!important;align-items:center!important;
+    justify-content:flex-start!important;gap:7px!important;
+    width:100%!important;min-height:46px!important;height:auto!important;
+    padding:10px 12px!important;margin:0!important;
+    border-radius:11px!important;
+    font-size:12px!important;line-height:1.9!important;
+    text-align:right!important;white-space:normal!important;
+    overflow-wrap:anywhere!important;
+  }
+  .side .nav button .nav-badge{flex:0 0 auto!important;margin-right:auto!important;margin-left:0!important}
+  .side .nav button.active{background:linear-gradient(90deg,#35c5c833,#ffffff16)!important}
+  .top,.topstart,.top-logo{position:relative;z-index:1}
+}
 </style>
 </head>
 <body>
