@@ -418,8 +418,9 @@ app.get("/api/dashboard/activity",auth,president,async(req,res)=>{
     db.execute("SELECT DATE_FORMAT(w.created_at,'%Y-%m') AS period,COUNT(*) AS total FROM work_reports w JOIN users u ON u.id=w.employee_id WHERE w.created_at >= "+fromSql+unitClause+" GROUP BY period ORDER BY period",params),
     db.execute("SELECT id,name FROM organizational_units ORDER BY name")
   ]);
+  const [[clock]]=await db.execute("SELECT DATE_FORMAT(CURRENT_DATE,'%Y-%m') AS currentPeriod");
   res.set("Cache-Control","no-store").json({
-    months,unitId,
+    months,unitId,currentPeriod:clock.currentPeriod,
     requests:requestRows.map(x=>({period:x.period,total:Number(x.total)})),
     reports:reportRows.map(x=>({period:x.period,total:Number(x.total)})),
     units
