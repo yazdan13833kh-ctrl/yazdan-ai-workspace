@@ -9,14 +9,14 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f2f6f8",
-  "theme_color": "#1b3f94",
+  "background_color": "#f4f0e6",
+  "theme_color": "#405b45",
   "icons": [
     {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "https://cfu.ac.ir/images/www/fa/website/original/2025/1744016364-67f393ec5b150-logo2-1.png",
+      "sizes": "89x110",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
