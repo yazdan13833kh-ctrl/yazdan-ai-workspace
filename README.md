@@ -34,3 +34,13 @@
 تا زمانی که یزدان پوشه موردنظر را مشخص نکرده، هیچ پوشه یا فایل جدیدی برای پروژه ایجاد نکن.
 
 پس از دریافت پاسخ، پروژه را فقط در پوشه تأییدشده ایجاد کن.
+
+## دفتر هوشمند و مهارت‌های ایجنت‌ها
+- دستورالعمل همه ایجنت‌ها: [AGENTS.md](AGENTS.md)
+- مدل عملیاتی دفتر: [AI-OFFICE-OPERATING-MODEL](00-Management/AI-OFFICE-OPERATING-MODEL.md)
+- ماتریس مهارت‌ها: [AI-OFFICE-SKILL-MATRIX](00-Management/AI-OFFICE-SKILL-MATRIX.md)
+- کارت امتیاز عملکرد: [AI-OFFICE-PERFORMANCE-SCORECARD](00-Management/AI-OFFICE-PERFORMANCE-SCORECARD.md)
+- آمادگی ابزارها: [AI-OFFICE-TOOL-READINESS](00-Management/AI-OFFICE-TOOL-READINESS.md)
+- مهارت‌های راهنمای طراحی و QA: [.agents/skills](.agents/skills/README.md)
+
+وضعیت فعالیت و کیفیت فقط با task، commit، گزارش تست یا خروجی قابل بررسی گزارش می‌شود؛ نام مهارت یا پیام پیشرفت به‌تنهایی اثبات فعالیت نیست.

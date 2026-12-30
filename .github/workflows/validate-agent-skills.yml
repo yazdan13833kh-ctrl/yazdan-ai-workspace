@@ -1,0 +1,54 @@
+name: Validate agent skills
+
+on:
+  push:
+    paths:
+      - ".agents/skills/**/SKILL.md"
+      - ".github/workflows/validate-agent-skills.yml"
+  pull_request:
+    paths:
+      - ".agents/skills/**/SKILL.md"
+      - ".github/workflows/validate-agent-skills.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate skill metadata and paths
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const root = '.agents/skills';
+          const failures = [];
+          if (!fs.existsSync(root)) throw new Error('No .agents/skills directory');
+          for (const entry of fs.readdirSync(root, {withFileTypes:true})) {
+            if (!entry.isDirectory()) continue;
+            const dir = path.join(root, entry.name);
+            const file = path.join(dir, 'SKILL.md');
+            if (!fs.existsSync(file)) continue;
+            const text = fs.readFileSync(file, 'utf8');
+            const match = text.match(/^---\n([\s\S]*?)\n---\n/);
+            if (!match) { failures.push(file + ': missing YAML frontmatter'); continue; }
+            const name = match[1].match(/^name:\s*([a-z0-9-]+)\s*$/m)?.[1];
+            const description = match[1].match(/^description:\s*(.+)\s*$/m)?.[1];
+            if (!name) failures.push(file + ': invalid or missing name');
+            if (name && name !== entry.name) failures.push(file + ': name must match directory (' + entry.name + ')');
+            if (!description || description.length > 1024) failures.push(file + ': missing or overlong description');
+            if (name && (name.length > 64 || name.startsWith('-') || name.endsWith('-') || name.includes('--'))) failures.push(file + ': invalid skill name');
+          }
+          if (failures.length) {
+            console.error(failures.join('\n'));
+            process.exit(1);
+          }
+          console.log('Skill metadata/path validation passed.');
+          NODE
