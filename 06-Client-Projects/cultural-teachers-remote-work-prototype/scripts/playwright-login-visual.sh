@@ -15,7 +15,7 @@ playwright-cli open "$BASE_URL"
 playwright-cli resize 1366 900
 playwright-cli snapshot --filename="$OUT_DIR/desktop.snapshot.txt"
 
-playwright-cli eval "JSON.stringify((()=>{const img=document.querySelector('.auth-mark');const gate=document.querySelector('#authGate');return {title:document.title,authGateVisible:!!gate&&getComputedStyle(gate).display!=='none',loginFormVisible:!!document.querySelector('#loginForm')&&getComputedStyle(document.querySelector('#loginForm')).display!=='none',campusImagePresent:!!document.querySelector('.campus-photo-layer'),logoSrc:img?.getAttribute('src')||'',logoLoaded:!!img&&img.complete&&img.naturalWidth>0,logoWidth:img?Math.round(img.getBoundingClientRect().width):0,scrollWidth:document.documentElement.scrollWidth,viewportWidth:window.innerWidth}})())" --format=string --filename="$OUT_DIR/desktop.json"
+playwright-cli eval "JSON.stringify((()=>{const img=document.querySelector('.auth-mark');const gate=document.querySelector('#authGate');return {title:document.title,authGateVisible:!!gate&&getComputedStyle(gate).display!=='none',loginFormVisible:!!document.querySelector('#loginForm')&&getComputedStyle(document.querySelector('#loginForm')).display!=='none',campusImagePresent:!!document.querySelector('.campus-photo-layer'),logoSrc:img?.getAttribute('src')||'',logoLoaded:!!img&&img.complete&&img.naturalWidth>=50&&img.naturalHeight>=60,logoNaturalWidth:img?.naturalWidth||0,logoNaturalHeight:img?.naturalHeight||0,logoWidth:img?Math.round(img.getBoundingClientRect().width):0,scrollWidth:document.documentElement.scrollWidth,viewportWidth:window.innerWidth}})())" --format=string --filename="$OUT_DIR/desktop.json"
 playwright-cli screenshot --filename="$OUT_DIR/login-desktop.png"
 
 node --input-type=module - "$OUT_DIR/desktop.json" "$EXPECTED_LOGO" <<'NODE'
@@ -35,7 +35,7 @@ console.log("PASS desktop login visual:",JSON.stringify(data));
 NODE
 
 playwright-cli resize 390 844
-playwright-cli eval "JSON.stringify((()=>{const img=document.querySelector('.auth-mark');return {logoLoaded:!!img&&img.complete&&img.naturalWidth>0,logoWidth:img?Math.round(img.getBoundingClientRect().width):0,scrollWidth:document.documentElement.scrollWidth,viewportWidth:window.innerWidth,authGateVisible:getComputedStyle(document.querySelector('#authGate')).display!=='none'}})())" --format=string --filename="$OUT_DIR/mobile.json"
+playwright-cli eval "JSON.stringify((()=>{const img=document.querySelector('.auth-mark');return {logoLoaded:!!img&&img.complete&&img.naturalWidth>=50&&img.naturalHeight>=60,logoNaturalWidth:img?.naturalWidth||0,logoNaturalHeight:img?.naturalHeight||0,logoWidth:img?Math.round(img.getBoundingClientRect().width):0,scrollWidth:document.documentElement.scrollWidth,viewportWidth:window.innerWidth,authGateVisible:getComputedStyle(document.querySelector('#authGate')).display!=='none'}})())" --format=string --filename="$OUT_DIR/mobile.json"
 playwright-cli screenshot --filename="$OUT_DIR/login-mobile.png"
 
 node --input-type=module - "$OUT_DIR/mobile.json" <<'NODE'
