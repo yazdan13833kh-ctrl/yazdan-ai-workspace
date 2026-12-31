@@ -126,7 +126,10 @@ if (!html.includes("function setRolePanelVisibility(id,visible)") ||
     !html.includes('setRolePanelVisibility("presidentDashboard",role==="president")') ||
     !html.includes('setRolePanelVisibility("employeeDashboard",role==="employee")') ||
     !html.includes('setRolePanelVisibility("presidentMissionArea",role==="president")') ||
-    !html.includes('setRolePanelVisibility("employeeMissionArea",role==="employee")')) {
+    !html.includes('setRolePanelVisibility("employeeMissionArea",role==="employee")') ||
+    !html.includes('id="employeePanelCard"') || !html.includes('id="presidentPanelCard"') ||
+    !html.includes('setRolePanelVisibility("employeePanelCard",role==="employee")') ||
+    !html.includes('setRolePanelVisibility("presidentPanelCard",role==="president")')) {
   throw new Error("President and employee panels must be explicitly isolated by authenticated role.");
 }
 if (!server.includes("const hash=await argon2.hash(nationalId") ||
