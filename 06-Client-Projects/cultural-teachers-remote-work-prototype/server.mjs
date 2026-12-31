@@ -519,10 +519,10 @@ app.post("/api/users/import",auth,president,requireCsrf,upload.single("file"),as
   const findHeader=key=>aliases[key].map(norm).map(k=>headers[k]).find(Boolean);
   const cols={};for(const key of Object.keys(aliases))cols[key]=findHeader(key);
   const missing=["firstname","lastname","nationalid","jobtitle"].filter(k=>!cols[k]);
-  if(missing.length)return res.status(400).json({error:"ستون‌های لازم پیدا نشد: نام، نام خانوادگی، شماره تماس، کد ملی و سمت."});
+  if(missing.length)return res.status(400).json({error:"ستون‌های اجباری: نام، نام خانوادگی، کد ملی و سمت؛ شماره تماس و واحد سازمانی اختیاری هستند."});
   const keyHex=process.env.PII_ENCRYPTION_KEY||"";
   if(!/^[0-9a-f]{64}$/i.test(keyHex))return res.status(503).json({error:"کلید رمزنگاری اطلاعات هویتی روی سرور تنظیم نشده است؛ ورود گروهی متوقف شد."});
-  const conn=await db.getConnection();let created=0,skipped=0;const errors=[],credentials=[];
+  const conn=await db.getConnection();let created=0,skipped=0;const errors=[];
   try{
     await conn.beginTransaction();
     for(let n=2;n<=sheet.rowCount;n++){
@@ -907,7 +907,6 @@ app.get("/campus-bg-base64.txt",(_req,res)=>res.type("text/plain").sendFile(path
 app.get("/archive.js",(_req,res)=>res.type("application/javascript").sendFile(path.join(__dirname,"archive.js")));
 app.get("/outputs.js",(_req,res)=>res.type("application/javascript").sendFile(path.join(__dirname,"outputs.js")));
 app.get("/manifest.webmanifest",(_req,res)=>res.type("application/manifest+json").sendFile(path.join(__dirname,"manifest.webmanifest")));
-app.get("/icon.svg",(_req,res)=>res.type("image/svg+xml").sendFile(path.join(__dirname,"icon.svg")));
 app.get("/sw.js",(_req,res)=>res.type("application/javascript").sendFile(path.join(__dirname,"sw.js")));
 app.use((err,_req,res,_next)=>{
   if(err instanceof multer.MulterError){
