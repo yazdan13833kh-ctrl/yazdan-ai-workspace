@@ -110,17 +110,24 @@ if (!loginVisual) throw new Error("The login university emblem panel is missing.
 if (/campus-photo-layer|photo-credit|static\.neshanmap\.ir/i.test(loginVisual)) {
   throw new Error("The login panel must not contain the campus photograph or photo credit.");
 }
-if (!loginVisual.includes("https://cfu.ac.ir/images/www/fa/website/original/2025/1744016364-67f393ec5b150-logo2-1.png")) {
-  throw new Error("The login panel must use the official Farhangian University emblem.");
+if (!loginVisual.includes("https://farafile.ir/content/productpic/5d7cb146-16ef-4f0c-ab67-455c574567cf.jpg") || !html.includes("const UNIVERSITY_LOGO_FALLBACK="https://cfu.ac.ir/images/www/fa/website/original/2025/1744016364-67f393ec5b150-logo2-1.png";")) {
+  throw new Error("The login panel must use the blue Farhangian emblem and retain the official university-hosted fallback.");
 }
 if (html.includes("employeePasswordForm") || html.includes("settingsOldPassword")) {
   throw new Error("Obsolete password-settings event handler must be removed.");
 }
-const emblemStyles = [...html.matchAll(/\.auth-visual\s+\.auth-mark\s*\{([^}]*)\}/g)].map((match) => match[1]);
-const desktopEmblemStyle = emblemStyles.find((style) => style.includes("width:min(280px,70%)") && style.includes("height:auto"));
-const mobileEmblemStyle = emblemStyles.find((style) => style.includes("width:min(150px,60%)"));
+const emblemStyles = [...html.matchAll(/\.visual-copy\s+\.auth-mark\s*\{([^}]*)\}/g)].map((match) => match[1]);
+const desktopEmblemStyle = emblemStyles.find((style) => style.includes("width:300px") && style.includes("height:300px") && style.includes("filter:none"));
+const mobileEmblemStyle = emblemStyles.find((style) => style.includes("width:230px") && style.includes("height:230px"));
 if (!desktopEmblemStyle || !mobileEmblemStyle) {
-  throw new Error("The login emblem must use the large responsive layout.");
+  throw new Error("The blue university emblem must be large and responsive.");
+}
+if (!html.includes("function setRolePanelVisibility(id,visible)") ||
+    !html.includes('setRolePanelVisibility("presidentDashboard",role==="president")') ||
+    !html.includes('setRolePanelVisibility("employeeDashboard",role==="employee")') ||
+    !html.includes('setRolePanelVisibility("presidentMissionArea",role==="president")') ||
+    !html.includes('setRolePanelVisibility("employeeMissionArea",role==="employee")')) {
+  throw new Error("President and employee panels must be explicitly isolated by authenticated role.");
 }
 if (!server.includes("const hash=await argon2.hash(nationalId") ||
     !server.includes("const initialHash=await argon2.hash(nationalId") ||
