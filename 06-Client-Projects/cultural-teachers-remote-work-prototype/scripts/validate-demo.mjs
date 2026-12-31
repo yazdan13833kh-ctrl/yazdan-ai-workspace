@@ -86,6 +86,20 @@ const images = [...staticMarkup.matchAll(/<img\b([^>]*)>/gi)];
 if (images.some((image) => !/\balt="[^"]*"/i.test(image[1]))) {
   throw new Error("Every static image must have an alt attribute.");
 }
+
+if (images.some((image) => !/\bwidth="\d+"/i.test(image[1]) || !/\bheight="\d+"/i.test(image[1]))) {
+  throw new Error("Every static image must declare intrinsic width and height.");
+}
+if (!html.includes("-webkit-tap-highlight-color:rgba(36,87,166,.14)") ||
+    !html.includes(".field input,.field select,.field textarea{font-size:16px!important}") ||
+    !html.includes('aria-live="polite"') ||
+    !html.includes("outline:3px solid #2457a6;outline-offset:3px") ||
+    !html.includes('<link rel="preconnect" href="https://fonts.googleapis.com">')) {
+  throw new Error("Mobile touch, focus, loading and async accessibility guidelines are incomplete.");
+}
+if (/transition\s*:\s*all\b|transition\s*:\s*\.2s\b/i.test(html)) {
+  throw new Error("Avoid broad or implicit transition-all declarations.");
+}
 const buttons = [...staticMarkup.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)];
 if (buttons.some((button) => !button[2].replace(/<[^>]*>/g, "").trim() && !/\baria-label="[^"]+"/i.test(button[1]))) {
   throw new Error("Every static button must have an accessible name.");
