@@ -147,8 +147,12 @@ if (!server.includes('req.session.save(err=>') || !server.includes('ADMIN_INITIA
 if (html.includes("نسخه اصلی") || html.includes("گفت‌وگوی نمونه") || html.includes("مریم احمدی") || html.includes("علی رضایی") || html.includes("سارا محمدی") || html.includes("رضا کریمی")) {
   throw new Error("Demo-only employee and chat sample data must not ship.");
 }
-if (html.includes("empNational") || html.includes("demoNationalIds")) {
-  throw new Error("Demo must not collect or retain national ID values.");
+if (html.includes("demoNationalIds") ||
+    !html.includes('id="empNationalId"') ||
+    !server.includes("national_id_ciphertext") ||
+    !server.includes("national_id_hmac") ||
+    !server.includes("encryptPii(nationalId)")) {
+  throw new Error("Employee national IDs must be collected only for the approved onboarding flow and stored encrypted with a duplicate-detection HMAC.");
 }
 execFileSync("bash", ["-n", path.join(root, "backup.sh")]);
 execFileSync("bash", ["-n", path.join(root, "restore.sh")]);
