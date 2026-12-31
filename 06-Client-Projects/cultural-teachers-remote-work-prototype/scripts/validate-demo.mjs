@@ -69,6 +69,28 @@ const staticIds = [...staticMarkup.matchAll(/\bid="([^"]+)"/g)].map((match) => m
 const duplicateIds = [...new Set(staticIds.filter((id, index) => staticIds.indexOf(id) !== index))];
 if (duplicateIds.length) throw new Error("Duplicate static HTML IDs: " + duplicateIds.join(", "));
 
+const controls = [...staticMarkup.matchAll(/<(input|select|textarea)\b([^>]*)>/gi)];
+for (const control of controls) {
+  const attrs = control[2];
+  const id = attrs.match(/\bid="([^"]+)"/)?.[1];
+  if (!id || /\bhidden\b|type="hidden"/i.test(attrs)) continue;
+  const hasAriaLabel = /\baria-label="[^"]+"/i.test(attrs);
+  const hasForLabel = new RegExp('<label\\b[^>]*\\bfor="' + id + '"', "i").test(staticMarkup);
+  const before = staticMarkup.slice(0, control.index);
+  const isInsideLabel = before.lastIndexOf("<label") > before.lastIndexOf("</label>");
+  if (!hasAriaLabel && !hasForLabel && !isInsideLabel) {
+    throw new Error("Form control is missing an accessible label: " + id);
+  }
+}
+const images = [...staticMarkup.matchAll(/<img\b([^>]*)>/gi)];
+if (images.some((image) => !/\balt="[^"]*"/i.test(image[1]))) {
+  throw new Error("Every static image must have an alt attribute.");
+}
+const buttons = [...staticMarkup.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gi)];
+if (buttons.some((button) => !button[2].replace(/<[^>]*>/g, "").trim() && !/\baria-label="[^"]+"/i.test(button[1]))) {
+  throw new Error("Every static button must have an accessible name.");
+}
+
 const loginVisual = html.match(/<aside\b[^>]*class="auth-visual"[^>]*>([\s\S]*?)<\/aside>/i)?.[1] || "";
 if (!loginVisual) throw new Error("The login university emblem panel is missing.");
 if (/campus-photo-layer|photo-credit|static\.neshanmap\.ir/i.test(loginVisual)) {
