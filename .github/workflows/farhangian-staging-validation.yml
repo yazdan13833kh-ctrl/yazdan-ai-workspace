@@ -43,3 +43,21 @@ jobs:
         env:
           SMOKE_BASE_URL: https://farhangian-remote-work-api-staging.up.railway.app
         run: node scripts/smoke-test.mjs
+
+      - name: Install Playwright CLI and Chromium
+        run: |
+          npm install -g @playwright/cli@latest
+          playwright-cli --help
+          playwright-cli install-browser chromium --with-deps
+      - name: Verify login identity and responsive layout in a real browser
+        env:
+          STAGING_BASE_URL: https://farhangian-remote-work-api-staging.up.railway.app
+          PLAYWRIGHT_ARTIFACT_DIR: /tmp/farhangian-playwright
+        run: bash scripts/playwright-login-visual.sh
+      - name: Upload desktop and mobile browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: farhangian-login-browser-evidence
+          path: /tmp/farhangian-playwright/
+          if-no-files-found: ignore
