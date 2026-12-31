@@ -22,22 +22,20 @@ const required = [
   'id="messages"',
   'id="missions"',
   'id="messageBadge"',
-  'id="employeePasswordForm"',
+  'id="changePasswordForm"',
   'data-jalali-date',
   'function jalaliToGregorian',
   'setInterval(pollRealtime,5000)',
   'navigator.serviceWorker.register("./sw.js")',
   'id="authGate"',
   'id="loginForm"',
-  'id="reportForm"',
   'id="bulkUsersFile"',
   'async function importEmployees()',
   'async function loadReports()',
   'async function loadDashboard()',
-  'id="reportTotalRequests"',
+  'id="statReports"',
   'id="myPendingCount"',
   'function apiPost(url,data)',
-  'src="./icon.svg"',
   'class="auth-mark"',
   'id="attachmentForm"',
   'id="attachmentsRows"',
@@ -56,14 +54,35 @@ const required = [
   'id="presidentOutputList"',
   'src="./outputs.js"',
   'async function loadAttachments()',
-  'async function loadAttachmentReports()',
   'async function loadApiMissions()',
   'تعیین رمز موقت',
-  '/api/exports/reports.xlsx',
-  '/api/exports/requests.xlsx'
+  'id="reports"',
+  'id="presidentReportsList"'
 ];
 for (const item of required) {
   if (!html.includes(item)) throw new Error(`Missing required UI feature: ${item}`);
+}
+
+const staticMarkupEnd = html.search(/<script\b/i);
+const staticMarkup = staticMarkupEnd >= 0 ? html.slice(0, staticMarkupEnd) : html;
+const staticIds = [...staticMarkup.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+const duplicateIds = [...new Set(staticIds.filter((id, index) => staticIds.indexOf(id) !== index))];
+if (duplicateIds.length) throw new Error("Duplicate static HTML IDs: " + duplicateIds.join(", "));
+
+const loginVisual = html.match(/<aside\b[^>]*class="auth-visual"[^>]*>([\s\S]*?)<\/aside>/i)?.[1] || "";
+if (!loginVisual) throw new Error("The login university emblem panel is missing.");
+if (/campus-photo-layer|photo-credit|static\.neshanmap\.ir/i.test(loginVisual)) {
+  throw new Error("The login panel must not contain the campus photograph or photo credit.");
+}
+if (!loginVisual.includes("https://cfu.ac.ir/images/www/fa/website/original/2025/1744016364-67f393ec5b150-logo2-1.png")) {
+  throw new Error("The login panel must use the official Farhangian University emblem.");
+}
+if (html.includes("employeePasswordForm") || html.includes("settingsOldPassword")) {
+  throw new Error("Obsolete password-settings event handler must be removed.");
+}
+const emblemStyle = [...html.matchAll(/\.auth-visual\s+\.auth-mark\s*\{([^}]*)\}/g)].at(-1)?.[1] || "";
+if (!emblemStyle.includes("width:min(280px,70%)") || !emblemStyle.includes("height:auto")) {
+  throw new Error("The login emblem must use the large responsive layout.");
 }
 
 const sectionIds = new Set([...html.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map((match) => match[1]));
