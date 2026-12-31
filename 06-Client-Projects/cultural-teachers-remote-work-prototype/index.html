@@ -978,6 +978,159 @@ tr:last-child td{border-bottom:0}
  .field input,.field select,.field textarea{font-size:16px!important}
 }
 
+
+/* High-contrast university emblem treatment — desktop and mobile */
+.auth-visual{
+  position:relative!important;
+  isolation:isolate;
+  min-height:560px!important;
+  padding:42px!important;
+  background:
+    radial-gradient(circle at 22% 18%,rgba(213,180,105,.24),transparent 30%),
+    radial-gradient(circle at 78% 78%,rgba(64,177,164,.24),transparent 34%),
+    linear-gradient(145deg,#092c35 0%,#104b50 48%,#173d62 100%)!important;
+}
+.auth-visual:before{
+  content:""!important;
+  position:absolute!important;
+  z-index:0!important;
+  inset:8% auto 8% 8%!important;
+  width:min(76%,440px)!important;
+  height:auto!important;
+  aspect-ratio:1!important;
+  border:1px solid rgba(232,199,129,.42)!important;
+  border-radius:50%!important;
+  background:radial-gradient(circle,rgba(255,255,255,.075),rgba(255,255,255,0) 68%)!important;
+  box-shadow:0 0 0 18px rgba(255,255,255,.025),0 0 0 38px rgba(255,255,255,.018)!important;
+}
+.auth-visual:after{
+  content:""!important;
+  position:absolute!important;
+  z-index:1!important;
+  inset:0!important;
+  background:linear-gradient(125deg,transparent 42%,rgba(3,22,35,.22))!important;
+  pointer-events:none!important;
+}
+.visual-copy{
+  position:relative!important;
+  z-index:3!important;
+  width:min(390px,88%)!important;
+  min-height:360px!important;
+  padding:38px 30px 30px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:18px!important;
+  border:1px solid rgba(231,199,133,.95)!important;
+  border-radius:32px!important;
+  background:linear-gradient(155deg,#fffefa 0%,#f4f0e4 100%)!important;
+  box-shadow:0 28px 65px rgba(0,12,25,.35),inset 0 0 0 7px rgba(255,255,255,.8)!important;
+}
+.visual-copy:before{
+  content:""!important;
+  position:absolute!important;
+  inset:12px!important;
+  border:1px solid rgba(23,74,52,.16)!important;
+  border-radius:23px!important;
+  pointer-events:none!important;
+}
+.visual-copy .auth-mark{
+  position:relative!important;
+  z-index:1!important;
+  display:block!important;
+  width:210px!important;
+  height:260px!important;
+  max-width:78%!important;
+  max-height:260px!important;
+  flex:0 0 auto!important;
+  margin:0!important;
+  padding:12px!important;
+  object-fit:contain!important;
+  border:2px solid #c7a45e!important;
+  border-radius:25px!important;
+  background:#fff!important;
+  box-shadow:0 12px 30px rgba(16,49,54,.16),0 0 0 5px rgba(199,164,94,.12)!important;
+  filter:contrast(1.22) saturate(1.14)!important;
+}
+.visual-copy:after{
+  content:"دانشگاه فرهنگیان\A سامانه هوشمند مدیریت دورکاری کارکنان"!important;
+  position:relative!important;
+  z-index:1!important;
+  display:block!important;
+  white-space:pre-line!important;
+  color:#123f45!important;
+  font-family:Vazirmatn,Tahoma,sans-serif!important;
+  font-size:17px!important;
+  font-weight:800!important;
+  line-height:2!important;
+  text-align:center!important;
+}
+.auth-card{
+  border-right:1px solid #e9e4d7!important;
+}
+.brand .seal,.brand .brand-mark{
+  width:58px!important;height:58px!important;flex:0 0 58px!important;
+  object-fit:contain!important;padding:5px!important;
+  border:2px solid #d2b36f!important;border-radius:15px!important;
+  background:linear-gradient(145deg,#fff,#f2eee2)!important;
+  box-shadow:0 5px 16px rgba(0,0,0,.22)!important;
+  filter:contrast(1.18) saturate(1.12)!important;
+}
+.topstart .top-logo{
+  width:43px!important;height:43px!important;flex:0 0 43px!important;
+  object-fit:contain!important;padding:4px!important;
+  border:1.5px solid #c7a45e!important;border-radius:12px!important;
+  background:linear-gradient(145deg,#fff,#f2eee2)!important;
+  box-shadow:0 3px 10px rgba(16,49,54,.12)!important;
+  filter:contrast(1.18) saturate(1.12)!important;
+}
+@media(max-width:700px){
+  .auth-gate{padding:10px!important;overflow-y:auto!important;place-items:center!important}
+  .auth-layout{
+    grid-template-columns:1fr!important;
+    grid-template-rows:auto auto!important;
+    width:min(520px,100%)!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow:hidden!important;
+    border-radius:24px!important;
+  }
+  .auth-visual{
+    grid-column:1!important;grid-row:1!important;
+    min-height:0!important;height:auto!important;
+    padding:17px 14px!important;
+  }
+  .auth-visual:before{inset:5% auto 5% 15%!important;width:70%!important}
+  .visual-copy{
+    width:min(300px,92%)!important;
+    min-height:0!important;
+    padding:16px 18px!important;
+    gap:10px!important;
+    border-radius:23px!important;
+  }
+  .visual-copy:before{inset:8px!important;border-radius:16px!important}
+  .visual-copy .auth-mark{
+    width:130px!important;height:160px!important;
+    max-width:70%!important;max-height:160px!important;
+    padding:8px!important;border-radius:18px!important;
+  }
+  .visual-copy:after{font-size:13px!important;line-height:1.8!important}
+  .auth-card{
+    grid-column:1!important;grid-row:2!important;
+    width:min(480px,100%)!important;
+    margin:0 auto!important;
+    padding:24px 22px!important;
+    border-right:0!important;
+    border-top:1px solid #e9e4d7!important;
+  }
+}
+@media(max-width:380px){
+  .visual-copy .auth-mark{width:112px!important;height:138px!important}
+  .visual-copy:after{font-size:12px!important}
+  .auth-card{padding:20px 16px!important}
+}
+
 </style>
 </head>
 <body>
