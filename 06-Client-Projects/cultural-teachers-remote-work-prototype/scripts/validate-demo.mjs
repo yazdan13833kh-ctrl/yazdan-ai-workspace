@@ -80,9 +80,20 @@ if (!loginVisual.includes("https://cfu.ac.ir/images/www/fa/website/original/2025
 if (html.includes("employeePasswordForm") || html.includes("settingsOldPassword")) {
   throw new Error("Obsolete password-settings event handler must be removed.");
 }
-const emblemStyle = [...html.matchAll(/\.auth-visual\s+\.auth-mark\s*\{([^}]*)\}/g)].at(-1)?.[1] || "";
-if (!emblemStyle.includes("width:min(280px,70%)") || !emblemStyle.includes("height:auto")) {
+const emblemStyles = [...html.matchAll(/\.auth-visual\s+\.auth-mark\s*\{([^}]*)\}/g)].map((match) => match[1]);
+const desktopEmblemStyle = emblemStyles.find((style) => style.includes("width:min(280px,70%)") && style.includes("height:auto"));
+const mobileEmblemStyle = emblemStyles.find((style) => style.includes("width:min(150px,60%)"));
+if (!desktopEmblemStyle || !mobileEmblemStyle) {
   throw new Error("The login emblem must use the large responsive layout.");
+}
+if (!server.includes("const hash=await argon2.hash(nationalId") ||
+    !server.includes("const initialHash=await argon2.hash(nationalId") ||
+    !server.includes("must_change_password,created_by") ||
+    !server.includes("شماره تماس و واحد سازمانی اختیاری هستند")) {
+  throw new Error("Employee onboarding must use national ID only as a one-time initial password and force a private password change; phone and unit remain optional.");
+}
+if (server.includes('app.get("/icon.svg"')) {
+  throw new Error("The server must not expose a missing icon.svg asset route.");
 }
 
 const sectionIds = new Set([...html.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map((match) => match[1]));
