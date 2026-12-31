@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-BASE_URL="\${STAGING_BASE_URL:-https://farhangian-remote-work-api-staging.up.railway.app}"
-OUT_DIR="\${PLAYWRIGHT_ARTIFACT_DIR:-/tmp/farhangian-playwright}"
+BASE_URL="${STAGING_BASE_URL:-https://farhangian-remote-work-api-staging.up.railway.app}"
+OUT_DIR="${PLAYWRIGHT_ARTIFACT_DIR:-/tmp/farhangian-playwright}"
 EXPECTED_LOGO="https://cfu.ac.ir/images/www/fa/website/original/2025/1744016364-67f393ec5b150-logo2-1.png"
 mkdir -p "$OUT_DIR"
 
