@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 BASE_URL="${STAGING_BASE_URL:-https://farhangian-remote-work-api-staging.up.railway.app}"
 OUT_DIR="${PLAYWRIGHT_ARTIFACT_DIR:-/tmp/farhangian-playwright}"
-EXPECTED_LOGO="https://cfu.ac.ir/images/www/fa/website/original/2025/1744016364-67f393ec5b150-logo2-1.png"
+EXPECTED_LOGO="https://farafile.ir/content/productpic/5d7cb146-16ef-4f0c-ab67-455c574567cf.jpg"
 mkdir -p "$OUT_DIR"
 
 cleanup() {
@@ -26,8 +26,8 @@ const failures=[];
 if(!data.authGateVisible)failures.push("login gate is not visible");
 if(!data.loginFormVisible)failures.push("login form is not visible");
 if(data.campusImagePresent)failures.push("campus photo is still present");
-if(data.logoSrc!==expected)failures.push("official university emblem URL is not used");
-if(!data.logoLoaded)failures.push("official university emblem did not load");
+if(data.logoSrc!==expected)failures.push("blue Farhangian emblem URL is not used");
+if(!data.logoLoaded)failures.push("blue Farhangian emblem did not load");
 if(data.logoWidth<150)failures.push("desktop emblem is too small: "+data.logoWidth+"px");
 if(data.scrollWidth>data.viewportWidth)failures.push("desktop horizontal overflow: "+data.scrollWidth+" > "+data.viewportWidth);
 if(failures.length){console.error("Desktop login visual test failed:",failures.join("; "));process.exit(1);}
@@ -43,7 +43,7 @@ import fs from "node:fs";
 const data=JSON.parse(fs.readFileSync(process.argv[2],"utf8"));
 const failures=[];
 if(!data.authGateVisible)failures.push("mobile login gate is not visible");
-if(!data.logoLoaded)failures.push("mobile university emblem did not load");
+if(!data.logoLoaded)failures.push("mobile blue Farhangian emblem did not load");
 if(data.logoWidth<100)failures.push("mobile emblem is too small: "+data.logoWidth+"px");
 if(data.scrollWidth>data.viewportWidth)failures.push("mobile horizontal overflow: "+data.scrollWidth+" > "+data.viewportWidth);
 if(failures.length){console.error("Mobile login visual test failed:",failures.join("; "));process.exit(1);}
