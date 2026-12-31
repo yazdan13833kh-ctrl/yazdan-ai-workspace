@@ -29,7 +29,7 @@ if(data.campusImagePresent)failures.push("campus photo is still present");
 if(data.logoSrc!==expected)failures.push("blue Farhangian emblem URL is not used");
 if(!data.logoLoaded)failures.push("blue Farhangian emblem did not load");
 if(data.logoWidth<150)failures.push("desktop emblem is too small: "+data.logoWidth+"px");
-if(!data.authBackground.includes("#f5f0e4")||!data.authBackground.includes("#e5eadc"))failures.push("login background does not use the cream/soft-green institutional palette: "+data.authBackground);
+if(!data.authBackground.includes("rgb(245, 240, 228)")||!data.authBackground.includes("rgb(229, 234, 220)"))failures.push("login background does not use the cream/soft-green institutional palette: "+data.authBackground);
 if(data.scrollWidth>data.viewportWidth)failures.push("desktop horizontal overflow: "+data.scrollWidth+" > "+data.viewportWidth);
 if(failures.length){console.error("Desktop login visual test failed:",failures.join("; "));process.exit(1);}
 console.log("PASS desktop login visual:",JSON.stringify(data));
