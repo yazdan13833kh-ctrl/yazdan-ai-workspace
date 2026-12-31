@@ -135,7 +135,7 @@ if (localStorageCalls.some((match) => !allowedLocalStorageKeys.has(match[1].spli
 if (html.includes("media.canva.com")) {
   throw new Error("Brand assets must be served from stable local files, not expiring Canva URLs.");
 }
-if (!server.includes('req.session.save(err=>') || !server.includes('ADMIN_INITIAL_PASSWORD') || !server.includes('crypto.randomBytes(18)') || !server.includes('app.get("/health/auth"') ||
+if (!server.includes('req.session.save(err=>') || !server.includes('ADMIN_INITIAL_PASSWORD') || !server.includes('crypto.randomBytes(48)') || !server.includes('app.get("/health/auth"') ||
     !server.includes('app.post("/api/attachments"') || !server.includes('app.get("/api/attachments/:id/preview"') || !server.includes('scanAttachmentWithClamAV') || !server.includes('INSTREAM\\0') ||
     !server.includes('mammoth.convertToHtml') || !server.includes('ExcelJS.Workbook') || !server.includes('excelCellStyle(cell)') ||
     !server.includes('Account self-check:') || !server.includes('50*1024*1024') || !server.includes('350*1024*1024') || !server.includes('app.get("/api/exports/"+kind+".xlsx"') ||
