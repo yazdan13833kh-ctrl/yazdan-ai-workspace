@@ -1126,6 +1126,9 @@ tr:last-child td{border-bottom:0}
 const REVIEW_MODE=new URLSearchParams(location.search).get('preview')==='1';
 const UNIVERSITY_LOGO_FALLBACK="https://cfu.ac.ir/images/www/fa/website/original/2025/1744016364-67f393ec5b150-logo2-1.png";
 document.querySelectorAll(".auth-mark,.brand-mark,.top-logo").forEach(img=>{
+ const markLoaded=()=>{if(img.naturalWidth>0){img.dataset.logoLoaded="true";img.dataset.logoNaturalWidth=String(img.naturalWidth);}};
+ img.addEventListener("load",markLoaded);
+ if(img.complete)markLoaded();
  img.addEventListener("error",()=>{
   if(img.dataset.logoFallbackApplied)return;
   img.dataset.logoFallbackApplied="1";
