@@ -1256,7 +1256,7 @@ function setRolePanelVisibility(id,visible){
  if("inert" in panel)panel.inert=!visible;
 }
 function applyRoleVisibility(){
- const role=currentUser?.role||currentRole;
+ const role=REVIEW_MODE?currentRole:(currentUser?.role||currentRole);
  currentRole=role;
  document.querySelectorAll("#sideMenu .nav button[data-roles]").forEach(button=>{
   const allowed=["president","employee"].includes(role)&&button.dataset.roles.split(",").map(value=>value.trim()).includes(role);
