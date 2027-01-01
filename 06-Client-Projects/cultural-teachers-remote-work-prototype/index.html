@@ -1136,10 +1136,42 @@ tr:last-child td{border-bottom:0}
 #employee-history>.card:last-child{grid-column:1/-1}
 @media(max-width:760px){.circular-featured-card{grid-template-columns:92px minmax(0,1fr);gap:12px;padding:12px}.circular-featured-card>img{width:92px;height:130px}.circular-featured-copy h2{font-size:14px}.circular-featured-copy p{font-size:10px}.circular-document-preview{grid-template-columns:1fr}.circular-document-preview>img{max-height:500px;max-width:100%}#employee-history{grid-template-columns:1fr}#employee-history>.card:last-child{grid-column:auto}}
 </style>
+
+<style id="farhangian-final-visual-correction-20270102">
+/* Login hero: show the green-and-gold artwork, while the blue university seal stays in the app chrome. */
+#authGate .auth-layout:after{left:calc(54% - 76px)!important}
+#authGate .auth-visual{background:linear-gradient(140deg,#dce8d7 0%,#f8f1df 58%,#e8e7d8 100%)!important}
+#authGate .visual-copy{display:flex!important;align-items:center!important;justify-content:center!important;width:min(100%,520px)!important;max-width:520px!important;padding:12px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+#authGate .visual-copy .auth-mark{display:block!important;width:min(430px,92%)!important;height:auto!important;max-height:430px!important;flex:0 1 auto!important;object-fit:contain!important;object-position:center!important;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important;filter:drop-shadow(0 14px 20px rgba(22,65,43,.18))!important;opacity:1!important}
+/* Official blue Farhangian emblem in both the menu and the top bar. */
+.side .brand{display:flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;gap:13px!important;min-height:94px!important;padding:12px 10px 18px!important}
+.side .brand-mark,.topstart .top-logo{display:block!important;visibility:visible!important;opacity:1!important;filter:none!important;mix-blend-mode:normal!important;object-fit:contain!important;background:#fffdf7!important;border:1px solid #d8cba9!important;border-radius:12px!important;padding:4px!important}
+.side .brand-mark{width:68px!important;height:68px!important;flex:0 0 68px!important}
+/* Compact employee history cards without reducing the text size. */
+#employee-history>.card{height:fit-content!important;min-height:0!important;padding:8px 10px!important;margin:0!important;border-radius:12px!important}
+#employee-history>.card:last-child{grid-column:auto!important}
+#employee-history .list{gap:5px!important}
+#employee-history .list .item{padding:7px 9px!important}
+/* Make the circular directive easy to find and retain both its summary and original cover image. */
+#sideMenu .nav button[data-page="circular"]{background:linear-gradient(100deg,#f4ead1,#e9d8ae)!important;color:#214b35!important;border:1px solid #d7bd80!important;font-weight:900!important;box-shadow:inset -4px 0 #b18b3f!important}
+.circular-featured-card{grid-template-columns:160px minmax(0,1fr)!important;align-items:center!important;border-right-width:6px!important}
+.circular-featured-card>img{width:160px!important;height:205px!important;object-fit:contain!important;background:#fff!important}
+@media(max-width:900px){
+ #authGate .visual-copy{width:min(100%,360px)!important;padding:8px!important}
+ #authGate .visual-copy .auth-mark{width:min(60vw,250px)!important;max-height:215px!important}
+ .side .brand{min-height:96px!important}
+ .side .brand-mark{width:64px!important;height:64px!important;flex-basis:64px!important}
+ .circular-featured-card{grid-template-columns:105px minmax(0,1fr)!important;gap:12px!important;padding:12px!important}
+ .circular-featured-card>img{width:105px!important;height:140px!important}
+}
+@media(max-width:600px){
+ #authGate .visual-copy .auth-mark{width:min(54vw,205px)!important;max-height:175px!important}
+}
+</style>
 </head>
 <body>
 <div class="auth-gate" id="authGate"><div class="auth-layout"><aside class="auth-visual" aria-label="نشان رسمی دانشگاه فرهنگیان">
-<div class="visual-copy"><img class="auth-mark" src="/farhangian-portal-hero.webp?v=20270101" alt="تصویر سه‌بعدی سبز و طلایی هویت بصری سامانه مدیریت دورکاری" width="280" height="236" loading="eager" fetchpriority="high" decoding="async"></div>
+<div class="visual-copy"><img class="auth-mark" src="/farhangian-portal-hero.webp?v=20270102" alt="تصویر سه‌بعدی سبز و طلایی هویت بصری سامانه مدیریت دورکاری" width="280" height="236" loading="eager" fetchpriority="high" decoding="async"></div>
 </aside><div class="auth-card"><div class="login-eyebrow">سامانه هوشمند مدیریت دورکاری کارکنان دانشگاه فرهنگیان</div><h1 id="authHeading">ورود به سامانه</h1><p id="authDescription">برای ادامه، نام کاربری و رمز عبور سازمانی خود را وارد کنید.</p><form id="loginForm"><div class="field login-field"><label for="loginUsername">نام کاربری</label><div class="login-input-wrap"><span class="login-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.7-4 3.2-6 7.5-6s6.8 2 7.5 6"/></svg></span><input id="loginUsername" autocomplete="username" required maxlength="80" placeholder="نام کاربری اختصاصی"></div></div><div class="field login-field"><label for="loginPassword">رمز عبور</label><div class="login-input-wrap"><span class="login-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="11" rx="2.2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span><input id="loginPassword" type="password" autocomplete="current-password" required maxlength="256" placeholder="رمز عبور خود را وارد کنید"><button class="password-visibility" id="toggleLoginPassword" type="button" aria-label="نمایش رمز عبور" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.6"/></svg></button></div></div><button class="btn login-submit" style="width:100%;margin-top:20px" type="submit">ورود به سامانه <span aria-hidden="true">←</span></button></form>
 <div class="row" style="justify-content:center;margin-top:12px"><button class="btn light" id="showPasswordReset" type="button">فراموشی رمز عبور</button></div>
 <form id="passwordResetRequestForm" style="display:none;margin-top:14px">
