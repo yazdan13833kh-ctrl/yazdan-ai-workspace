@@ -13,8 +13,8 @@
   "theme_color": "#405b45",
   "icons": [
     {
-      "src": "https://cfu.ac.ir/images/www/fa/website/original/2025/1744016364-67f393ec5b150-logo2-1.png?v=20270101",
-      "sizes": "89x110",
+      "src": "./cfu-khorasan-blue.png",
+      "sizes": "230x340",
       "type": "image/png",
       "purpose": "any"
     }
