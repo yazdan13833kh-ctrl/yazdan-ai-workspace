@@ -1168,6 +1168,36 @@ tr:last-child td{border-bottom:0}
  #authGate .visual-copy .auth-mark{width:min(54vw,205px)!important;max-height:175px!important}
 }
 </style>
+
+<style id="farhangian-visual-correction-20270102b">
+/* Keep the original blue university seal blue: remove the green tint added by old overrides. */
+.top-logo,.side .brand-mark{
+  filter:none!important;
+  -webkit-filter:none!important;
+  opacity:1!important;
+  visibility:visible!important;
+  mix-blend-mode:normal!important;
+  object-fit:contain!important;
+  background:#fffdf7!important;
+}
+/* Give the login artwork breathing room from the curved divider. */
+#authGate .visual-copy{
+  transform:translateX(-34px)!important;
+}
+#authGate .visual-copy .auth-mark{
+  width:min(400px,86%)!important;
+  max-width:400px!important;
+  height:auto!important;
+  object-fit:contain!important;
+  image-rendering:auto!important;
+}
+@media(max-width:900px){
+  #authGate .visual-copy{transform:translateX(-12px)!important}
+  #authGate .visual-copy .auth-mark{width:min(58vw,235px)!important}
+}
+/* The circular is accessible from the highlighted side-menu item only, not the dashboard. */
+#dashboard>.circular-featured-card{display:none!important}
+</style>
 </head>
 <body>
 <div class="auth-gate" id="authGate"><div class="auth-layout"><aside class="auth-visual" aria-label="نشان رسمی دانشگاه فرهنگیان">
