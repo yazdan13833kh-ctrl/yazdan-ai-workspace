@@ -13,9 +13,9 @@
   "theme_color": "#405b45",
   "icons": [
     {
-      "src": "./cfu-khorasan-blue.png",
-      "sizes": "230x340",
-      "type": "image/png",
+      "src": "./cfu-khorasan-blue.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
     }
   ]
