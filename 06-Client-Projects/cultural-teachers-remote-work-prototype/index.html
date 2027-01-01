@@ -1205,7 +1205,104 @@ tr:last-child td{border-bottom:0}
 .side .brand-mark{display:block!important;visibility:visible!important;opacity:1!important;filter:none!important;mix-blend-mode:normal!important;object-fit:contain!important;object-position:center!important;width:58px!important;height:82px!important;flex:0 0 58px!important;padding:2px!important;background:#fffdf8!important}
 @media(max-width:700px){.topstart .top-logo{width:40px!important;height:58px!important;flex-basis:40px!important}.side .brand-mark{width:52px!important;height:72px!important;flex-basis:52px!important}}
 </style>
-</head>
+
+<style id="farhangian-mobile-login-overflow-fix-20270102">
+/* Mobile login: allow the full form to scroll instead of clipping the submit button. */
+@media (max-width: 900px) {
+  #authGate.auth-gate {
+    position: fixed !important;
+    inset: 0 !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: center !important;
+    padding: max(8px, env(safe-area-inset-top)) 8px max(12px, env(safe-area-inset-bottom)) !important;
+    box-sizing: border-box !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-y: contain !important;
+  }
+  #authGate .auth-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    width: min(540px, 100%) !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 auto !important;
+  }
+  #authGate .auth-visual {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    min-height: 145px !important;
+    height: auto !important;
+    padding: 8px 12px 18px !important;
+    overflow: hidden !important;
+  }
+  #authGate .auth-visual:before {
+    top: auto !important;
+    right: -12% !important;
+    bottom: -110px !important;
+    width: 124% !important;
+    height: 155px !important;
+    border-radius: 50% !important;
+  }
+  #authGate .visual-copy {
+    width: min(100%, 260px) !important;
+    min-height: 0 !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    transform: translateX(-8px) !important;
+  }
+  #authGate .visual-copy .auth-mark {
+    display: block !important;
+    width: min(48vw, 180px) !important;
+    max-width: 180px !important;
+    height: auto !important;
+    max-height: 145px !important;
+    object-fit: contain !important;
+    object-position: center !important;
+  }
+  #authGate .auth-card {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    width: min(100%, 460px) !important;
+    min-width: 0 !important;
+    margin: 0 auto !important;
+    padding: 18px 18px max(22px, env(safe-area-inset-bottom)) !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+  #authGate #loginForm { display: block !important; }
+  #authGate .login-submit {
+    display: flex !important;
+    position: static !important;
+    width: 100% !important;
+    min-height: 52px !important;
+    margin: 16px 0 0 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+  #authGate .auth-card .row { margin-top: 10px !important; }
+}
+@media (max-width: 380px) {
+  #authGate .auth-visual { min-height: 128px !important; }
+  #authGate .visual-copy .auth-mark { width: min(44vw, 155px) !important; max-height: 125px !important; }
+  #authGate .auth-card { padding: 14px 14px 20px !important; }
+  #authGate .auth-card h1 { font-size: 23px !important; }
+  #authGate .auth-card > p { margin-bottom: 12px !important; }
+  #authGate .login-field { margin-bottom: 12px !important; }
+}
+</style>
+\n</head>
 <body>
 <div class="auth-gate" id="authGate"><div class="auth-layout"><aside class="auth-visual" aria-label="نشان رسمی دانشگاه فرهنگیان">
 <div class="visual-copy"><img class="auth-mark" src="/farhangian-portal-hero.webp?v=20270102" alt="تصویر سه‌بعدی سبز و طلایی هویت بصری سامانه مدیریت دورکاری" width="280" height="236" loading="eager" fetchpriority="high" decoding="async"></div>
