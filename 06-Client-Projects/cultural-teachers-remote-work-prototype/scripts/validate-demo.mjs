@@ -110,17 +110,25 @@ if (!loginVisual) throw new Error("The login university emblem panel is missing.
 if (/campus-photo-layer|photo-credit|static\.neshanmap\.ir/i.test(loginVisual)) {
   throw new Error("The login panel must not contain the campus photograph or photo credit.");
 }
-if (!loginVisual.includes("https://farafile.ir/content/productpic/5d7cb146-16ef-4f0c-ab67-455c574567cf.jpg") || !html.includes('const UNIVERSITY_LOGO_FALLBACK="https://farafile.ir/content/productpic/5d7cb146-16ef-4f0c-ab67-455c574567cf.jpg";')) {
-  throw new Error("The login panel must use the official university-hosted Farhangian emblem as its primary source and fallback.");
+const heroArt = "https://farafile.ir/content/productpic/5d7cb146-16ef-4f0c-ab67-455c574567cf.jpg";
+const officialEmblem = "https://cfu.ac.ir/images/www/fa/website/original/2025/1744016364-67f393ec5b150-logo2-1.png";
+if (!loginVisual.includes(heroArt) ||
+    !html.includes('class="brand-mark" src="' + officialEmblem) ||
+    !html.includes('class="top-logo" src="' + officialEmblem) ||
+    !html.includes('const UNIVERSITY_LOGO_FALLBACK="' + officialEmblem)) {
+  throw new Error("The login hero artwork must be separate from the official Farhangian emblem used by the app identity.");
 }
 if (html.includes("employeePasswordForm") || html.includes("settingsOldPassword")) {
   throw new Error("Obsolete password-settings event handler must be removed.");
 }
-const emblemStyles = [...html.matchAll(/\.visual-copy\s+\.auth-mark\s*\{([^}]*)\}/g)].map((match) => match[1]);
-const desktopEmblemStyle = emblemStyles.find((style) => style.includes("width:300px") && style.includes("height:300px") && style.includes("filter:none"));
-const mobileEmblemStyle = emblemStyles.find((style) => style.includes("width:230px") && style.includes("height:230px"));
-if (!desktopEmblemStyle || !mobileEmblemStyle) {
-  throw new Error("The blue university emblem must be large and responsive.");
+const heroStyles = html.match(/#authGate \.visual-copy \.auth-mark\s*\{([^}]*)\}/)?.[1] || "";
+const curveStyles = html.match(/#authGate \.auth-visual:before\s*\{([^}]*)\}/)?.[1] || "";
+if (!heroStyles.includes("width:min(100%,440px)") || !heroStyles.includes("height:auto") ||
+    !curveStyles.includes("border-radius:50%") || !curveStyles.includes("display:block!important")) {
+  throw new Error("The 3D login hero artwork and curved divider must be visible and responsive.");
+}
+if (!html.includes("id=\"farhangian-final-visual-identity-2027\"")) {
+  throw new Error("The approved cream/green login visual identity overrides are missing.");
 }
 if (!html.includes("function setRolePanelVisibility(id,visible)") ||
     !html.includes('setRolePanelVisibility("presidentDashboard",role==="president")') ||
