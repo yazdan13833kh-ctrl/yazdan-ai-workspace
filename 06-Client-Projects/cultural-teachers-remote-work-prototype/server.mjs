@@ -912,6 +912,9 @@ app.get("/archive.js",(_req,res)=>res.type("application/javascript").sendFile(pa
 app.get("/outputs.js",(_req,res)=>res.type("application/javascript").sendFile(path.join(__dirname,"outputs.js")));
 app.get("/manifest.webmanifest",(_req,res)=>res.type("application/manifest+json").sendFile(path.join(__dirname,"manifest.webmanifest")));
 app.get("/sw.js",(_req,res)=>res.type("application/javascript").sendFile(path.join(__dirname,"sw.js")));
+app.get("/farhangian-portal-hero.webp",(_req,res)=>res.type("image/webp").sendFile(path.join(__dirname,"farhangian-portal-hero.webp")));
+app.get("/cfu-khorasan-blue.png",(_req,res)=>res.type("image/png").sendFile(path.join(__dirname,"cfu-khorasan-blue.png")));
+app.get("/circular-cover.jpg",(_req,res)=>res.type("image/jpeg").sendFile(path.join(__dirname,"circular-cover.jpg")));
 app.use((err,_req,res,_next)=>{
   if(err instanceof multer.MulterError){
     const tooLarge=err.code==="LIMIT_FILE_SIZE";
