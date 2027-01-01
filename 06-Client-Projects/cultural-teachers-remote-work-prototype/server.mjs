@@ -133,6 +133,8 @@ async function migrate() {
     const [requestSeenColumn]=await conn.query("SHOW COLUMNS FROM remote_work_requests LIKE 'president_seen_at'");
     if(!requestSeenColumn.length) await conn.query("ALTER TABLE remote_work_requests ADD COLUMN president_seen_at DATETIME NULL");
     await conn.query("ALTER TABLE work_reports MODIFY status ENUM('submitted','under_review','accepted','rejected','revision_requested') NOT NULL DEFAULT 'submitted'");
+    const [marvaridConfirmedColumn]=await conn.query("SHOW COLUMNS FROM remote_work_requests LIKE 'marvarid_confirmed_at'");
+    if(!marvaridConfirmedColumn.length) await conn.query("ALTER TABLE remote_work_requests ADD COLUMN marvarid_confirmed_at DATETIME NULL, ADD COLUMN marvarid_reference VARCHAR(120) NULL");
     const [googleRefreshColumn]=await conn.query("SHOW COLUMNS FROM user_google_accounts LIKE 'refresh_token_ciphertext'");
     if(!googleRefreshColumn.length) await conn.query("ALTER TABLE user_google_accounts ADD COLUMN refresh_token_ciphertext VARBINARY(2048) NULL, ADD COLUMN granted_scopes VARCHAR(1000) NULL");
     await conn.query("CREATE TABLE IF NOT EXISTS password_reset_codes (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,user_id BIGINT UNSIGNED NOT NULL,code_hash BINARY(32) NOT NULL,expires_at DATETIME NOT NULL,attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY (id),KEY ix_password_reset_user_expiry (user_id,expires_at),CONSTRAINT fk_password_reset_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
@@ -555,8 +557,10 @@ app.get("/api/requests",auth,async(req,res)=>{
 app.post("/api/requests",auth,requireCsrf,async(req,res)=>{
   if(req.session.user.role!=="employee") return res.status(403).json({error:"ثبت درخواست دورکاری فقط برای حساب کارمند مجاز است."});
   const b=req.body||{},start=b.startDate,end=b.endDate;
+  if(b.marvaridConfirmed!==true)return res.status(400).json({error:"ابتدا ثبت درخواست رسمی در سامانه مروارید را تأیید کنید."});
   if(!start||!end||start>end||!b.reasonCategory||!b.plannedTasks||!b.expectedOutputs)return res.status(400).json({error:"تاریخ‌ها، علت، فعالیت‌ها و خروجی مورد انتظار الزامی است."});
-  const [r]=await db.execute("INSERT INTO remote_work_requests (employee_id,start_date,end_date,reason_category,reason_detail,planned_tasks,expected_outputs) VALUES (?,?,?,?,?,?,?)",[req.session.user.id,start,end,String(b.reasonCategory),String(b.reasonDetail||""),String(b.plannedTasks),String(b.expectedOutputs)]);
+  const marvaridReference=String(b.marvaridReference||"").trim().slice(0,120);
+  const [r]=await db.execute("INSERT INTO remote_work_requests (employee_id,start_date,end_date,reason_category,reason_detail,planned_tasks,expected_outputs,marvarid_confirmed_at,marvarid_reference) VALUES (?,?,?,?,?,?,?,?,?)",[req.session.user.id,start,end,String(b.reasonCategory),String(b.reasonDetail||""),String(b.plannedTasks),String(b.expectedOutputs),new Date(),marvaridReference||null]);
   await audit(req.session.user.id,"request_submitted","remote_work_request",r.insertId);
   res.status(201).json({id:r.insertId,status:"pending"});
 });
