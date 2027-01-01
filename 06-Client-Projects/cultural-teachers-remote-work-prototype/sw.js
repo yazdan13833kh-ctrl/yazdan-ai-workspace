@@ -1,4 +1,4 @@
-const CACHE_NAME = "farhangian-remote-demo-v33";
+const CACHE_NAME = "farhangian-remote-demo-v34";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./archive.js", "./outputs.js", "./cfu-khorasan-blue.svg", "./circular-cover.jpg", "./farhangian-portal-hero.webp"];
 
 self.addEventListener("install", (event) => {
